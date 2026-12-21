@@ -19,10 +19,11 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     /* ─── BLOGGER OVERRIDES ─── */
-    #outer-wrapper,
+    /* Escopado ao #center-container: `.container.outer-container` também é usado
+       pelo header/rodapé do tema, e sobrescrevê-lo ali desalinha o menu do site. */
     #center-container,
     #blog.container.outer-container,
-    .container.outer-container,
+    #center-container .container.outer-container,
     .blog-posts.hfeed,
     .blog-posts.container,
     .item-post-wrap,
@@ -1123,6 +1124,17 @@
       return Math.round(n * 100) / 100;
     }
 
+    // A aba do histórico perdeu a coluna "Novo Rating". Quando ela não existe,
+    // derivamos: rating do campeonato (início) + "Base Δ", com piso em 0 —
+    // confere com a coluna "Rating" da temporada seguinte na planilha.
+    function novoRating(r) {
+      const explicito = parseFloat(r['Novo Rating']);
+      if (!isNaN(explicito)) return explicito;
+      const ini   = parseFloat(r['Rating'])  || 0;
+      const delta = parseFloat(r['Base Δ']) || 0;
+      return Math.max(0, ini + delta);
+    }
+
     // O rating "de verdade" de um piloto muda uma vez por TEMPORADA — pela
     // MÉDIA do "Novo Rating" de todos os campeonatos disputados nela —, não a
     // cada campeonato individualmente. A planilha calcula cada campeonato de
@@ -1158,7 +1170,7 @@
         const seasons = new Map();
 
         groups.forEach(g => {
-          const novos       = g.rows.map(r => parseFloat(r['Novo Rating']) || 0);
+          const novos       = g.rows.map(novoRating);
           const ratingFim   = round2(novos.reduce((s, v) => s + v, 0) / novos.length);
           const ratingInicio = current;
           seasons.set(g.temporada, {
