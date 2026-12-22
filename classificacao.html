@@ -31,7 +31,8 @@
     .vc-app table th, .vc-app table td { border: none !important; }
     .vc-app [hidden] { display: none !important; }
     /* O tema do Blogger põe maiúsculas/itálico/margem em h1-h3 e cor própria em links dentro do post: aqui mandamos nós. */
-    .vc-app h1.vc-title, .vc-app h2.vc-stitle { text-transform: none !important; font-style: normal !important; text-shadow: none !important; margin: 0 !important; }
+    .vc-app h2.vc-stitle { text-transform: none !important; font-style: normal !important; text-shadow: none !important; margin: 0 !important; }
+    .vc-app h1.vc-title { text-transform: uppercase !important; font-style: italic !important; text-shadow: none !important; margin: 0 !important; }
     .vc-app h2.vc-stitle { margin-bottom: 6px !important; }
     .vc-app .vc-state p { margin: 0 auto; }
     .vc-app a.vc-panel-link, .vc-app .vc-foot a, .vc-app a.vc-btn.ghost { color: var(--accent-text) !important; }
@@ -194,24 +195,69 @@
     .vc-lpod em { margin-left: auto; padding-left: 8px; font: 800 13px/1 'Oxanium'; font-style: normal; color: var(--accent-text); }
 
     /* ─── PÓDIO (desktop) e barras de pontos ─── */
-    .vc-pod { margin: 16px 24px 0; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 12px; }
-    .vc-pc { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--medal); border-radius: 3px;
-      background-image: linear-gradient(135deg, color-mix(in srgb, var(--medal) 13%, transparent), transparent 60%); }
-    .vc-pc.p1 { --medal: var(--gold); } .vc-pc.p2 { --medal: var(--silver); } .vc-pc.p3 { --medal: var(--bronze); }
-    .vc-pn { flex: 0 0 auto; font: 800 40px/1 'Oxanium'; font-style: italic; color: var(--medal); }
-    .vc-pc.p1 .vc-pn { font-size: 52px; }
-    .vc-pi { min-width: 0; } .vc-pname { display: block; font: 800 18px/1.2 'Oxanium'; color: var(--text); overflow-wrap: anywhere; }
-    .vc-pc.p1 .vc-pname { font-size: 20px; }
-    .vc-pmeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 5px; font: 500 13px/1.2 'Oxanium'; color: var(--muted); }
-    .vc-pmeta b { font: 800 17px/1 'Oxanium'; color: var(--accent-text); }
+    .vc-pod { margin: 22px 24px 0; display: grid; grid-template-columns: 1fr 1.18fr 1fr; gap: 14px; align-items: end; }
+    .vc-pc { position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 16px 18px 15px; min-height: 118px; background: var(--card); border-top: 4px solid var(--medal);
+      background-image: linear-gradient(160deg, color-mix(in srgb, var(--medal) 20%, transparent), transparent 62%), repeating-linear-gradient(115deg, var(--stripe) 0 2px, transparent 2px 14px);
+      clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%); }
+    .vc-pc.p1 { --medal: var(--gold); order: 2; min-height: 156px; } .vc-pc.p2 { --medal: var(--silver); order: 1; min-height: 132px; } .vc-pc.p3 { --medal: var(--bronze); order: 3; min-height: 112px; }
+    .vc-pn { position: absolute; right: 12px; bottom: -22px; font: 800 130px/1 'Oxanium'; font-style: italic; color: var(--medal); opacity: .2; pointer-events: none; user-select: none; }
+    .vc-pc.p1 .vc-pn { font-size: 176px; bottom: -30px; opacity: .26; }
+    .vc-pi { position: relative; min-width: 0; z-index: 1; }
+    .vc-plabel { display: block; margin-bottom: 6px; font: 800 11px/1 'Oxanium'; letter-spacing: 2.5px; text-transform: uppercase; color: var(--medal); }
+    .vc-pname { display: block; font: 800 19px/1.15 'Oxanium'; font-style: italic; text-transform: uppercase; color: var(--text); overflow-wrap: anywhere; }
+    .vc-pc.p1 .vc-pname { font-size: 24px; }
+    .vc-pmeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 9px; font: 600 13px/1.2 'Oxanium'; color: var(--muted); }
+    .vc-pmeta b { font: 800 30px/1 'Oxanium'; font-style: italic; color: var(--accent-text); } .vc-pmeta b small { margin-left: 4px; font: 700 12px 'Oxanium'; letter-spacing: 1.5px; color: var(--muted); font-style: normal; }
+    .vc-pc.p1 .vc-pmeta b { font-size: 40px; }
     .vc-bar { display: block; height: 3px; margin: 6px auto 0; width: 64px; background: var(--border); border-radius: 2px; overflow: hidden; } .vc-bar i { display: block; height: 100%; background: var(--accent); }
     .vc-cbar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; } .vc-cbar i { display: block; height: 100%; background: var(--accent); opacity: .8; }
     .vc-csum { position: relative; }
-    .vc-app table.vc-table td.vc-pos.p1 { box-shadow: inset 3px 0 0 var(--gold); } .vc-app table.vc-table td.vc-pos.p2 { box-shadow: inset 3px 0 0 var(--silver); } .vc-app table.vc-table td.vc-pos.p3 { box-shadow: inset 3px 0 0 var(--bronze); }
     .vc-card:has(.vc-cpos.p1) .vc-csum { box-shadow: inset 3px 0 0 var(--gold); } .vc-card:has(.vc-cpos.p2) .vc-csum { box-shadow: inset 3px 0 0 var(--silver); } .vc-card:has(.vc-cpos.p3) .vc-csum { box-shadow: inset 3px 0 0 var(--bronze); }
     @media (min-width: 721px) { .vc-app.vc-hasp .vc-leader { display: none !important; } }
     .vc-go { flex: 0 0 9px; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: border-color .15s, transform .15s; }
     .vc-app a.vc-item:hover .vc-go { border-color: var(--accent); transform: rotate(-45deg) translate(2px, 2px); }
+
+    /* ─── VISUAL DE PISTA: faixa quadriculada, itálico pesado, blocos inclinados, torre de cronometragem ─── */
+    .vc-head { padding: 24px 24px 26px; overflow: hidden; border-bottom: 0;
+      background-image: linear-gradient(100deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 46%), repeating-linear-gradient(115deg, var(--stripe) 0 2px, transparent 2px 14px); }
+    .vc-head > * { position: relative; z-index: 1; }
+    .vc-head::after { left: 0; right: 0; bottom: 0; width: auto; height: 10px; z-index: 2;
+      background: repeating-conic-gradient(var(--text) 0 25%, var(--bg) 0 50%) 0 0 / 10px 10px; opacity: .9; }
+    .vc-app h1.vc-title { font-size: 38px; line-height: 1; font-weight: 800; letter-spacing: 1px; }
+    .vc-kicker { display: inline-block; padding: 4px 12px 4px 10px; margin-bottom: 12px; background: var(--accent); color: var(--on-accent); letter-spacing: 3px;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+    .vc-head .vc-ghost { position: absolute !important; z-index: 0 !important; right: 200px; bottom: -6px; font: 800 132px/1 'Oxanium'; font-style: italic; color: transparent;
+      -webkit-text-stroke: 1px var(--border-2); opacity: .8; pointer-events: none; user-select: none; white-space: nowrap; }
+    .vc-chip svg { width: 13px; height: 13px; }
+    .vc-meta { margin-top: 12px; }
+    .vc-controls { padding-top: 20px; }
+    .vc-seg { border: 0; border-radius: 0; overflow: visible; gap: 3px; background: transparent; }
+    .vc-seg button, .vc-seg button + button { border: 0 !important; border-left: 0 !important; border-radius: 0; padding: 0 22px; text-transform: uppercase; letter-spacing: .6px; font-style: italic; font-weight: 800; font-size: 13px;
+      clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+    .vc-app select, .vc-app input[type=search] { border-radius: 0; }
+    /* posição = bloco inclinado (torre de cronometragem); pódio ganha cor de medalha */
+    .vc-pbox, .vc-cpos { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 30px; padding: 0 6px; background: var(--card-2); color: var(--text);
+      font: 800 17px/1 'Oxanium'; font-style: italic; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+    .vc-pos.p1 .vc-pbox, .vc-cpos.p1 { background: var(--gold); color: #111; } .vc-pos.p2 .vc-pbox, .vc-cpos.p2 { background: var(--silver); color: #111; } .vc-pos.p3 .vc-pbox, .vc-cpos.p3 { background: var(--bronze); color: #111; }
+    html.vorc-light .vc-pos.p1 .vc-pbox, html.vorc-light .vc-cpos.p1 { background: #f5c542; } html.vorc-light .vc-pos.p2 .vc-pbox, html.vorc-light .vc-cpos.p2 { background: #c9ced8; } html.vorc-light .vc-pos.p3 .vc-pbox, html.vorc-light .vc-cpos.p3 { background: #e0a06a; }
+    .vc-cpos { flex: 0 0 38px; }
+    .vc-app table.vc-table th { border-bottom-width: 3px !important; letter-spacing: 1.5px; }
+    .vc-app table.vc-table .vc-total, .vc-cright b { font-style: italic; }
+    .vc-name { font-weight: 800; }
+    /* lista */
+    .vc-sect { font-style: italic; letter-spacing: 2px; font-size: 13px; }
+    .vc-sect::before { content: ''; width: 5px; height: 16px; background: var(--accent); transform: skewX(-18deg); }
+    .vc-sect::after { content: ''; flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, var(--border-2), transparent); }
+    .vc-badge { flex-basis: 64px; height: 64px; border: 0; background: var(--card-2); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); border-bottom: 4px solid var(--accent); }
+    .vc-badge b { font-size: 27px; font-style: italic; } .vc-badge b.yr { font-size: 17px; }
+    .vc-itemlist.live { border-color: color-mix(in srgb, var(--green) 50%, var(--border));
+      background-image: linear-gradient(95deg, color-mix(in srgb, var(--green) 14%, transparent), transparent 60%), repeating-linear-gradient(115deg, var(--stripe) 0 2px, transparent 2px 14px); }
+    a.vc-item.live .vc-badge { background: var(--green); border-bottom-color: color-mix(in srgb, var(--green) 55%, #000); } a.vc-item.live .vc-badge b, a.vc-item.live .vc-badge small { color: #07210f; }
+    .vc-iname { font-size: 19px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: .3px; }
+    .vc-app a.vc-item:hover { background: color-mix(in srgb, var(--accent) 8%, var(--card-2)); }
+    .vc-app a.vc-item { position: relative; } .vc-app a.vc-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); transition: width .15s; } .vc-app a.vc-item:hover::before { width: 4px; }
+    .vc-app a.vc-panel-link { border-radius: 0; text-transform: uppercase; font-style: italic; letter-spacing: .8px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); border: 0; background: color-mix(in srgb, var(--accent) 18%, transparent); padding: 0 20px; }
+    .vc-app .vc-btn { border-radius: 0; text-transform: uppercase; font-style: italic; letter-spacing: .6px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); padding: 0 22px; }
 
     @media (max-width: 720px) {
       /* no celular o que importa é a tabela: cabeçalho e controles ocupam o mínimo possível */
@@ -220,7 +266,9 @@
       .vc-meta { margin-top: 4px; font-size: 13px; gap: 2px 12px; } .vc-meta span:last-child { display: none; }
       .vc-leader { margin-top: 8px; padding: 6px 10px; font-size: 13px; }
       .vc-tablewrap { margin: 0 14px; } .vc-legend, .vc-note, .vc-empty { margin-left: 14px; margin-right: 14px; } .vc-foot { padding-left: 14px; padding-right: 14px; }
-      .vc-app h1.vc-title { font-size: 21px; }
+      .vc-app h1.vc-title { font-size: 25px; } .vc-head { padding-bottom: 20px; } .vc-head::after { height: 8px; background-size: 8px 8px; } .vc-head .vc-ghost { display: none; }
+      .vc-kicker { display: none; } .vc-iname { font-size: 16px; } .vc-badge b { font-size: 21px; } .vc-badge b.yr { font-size: 14px; } .vc-cpos { flex-basis: 34px; min-width: 34px; height: 28px; font-size: 16px; }
+      .vc-seg button, .vc-seg button + button { padding: 0 16px; }
       .vc-field { flex: 0 0 auto; }
       .vc-field:has(#vc-q), .vc-field:has(#vc-lq) { flex: 1 1 100%; } #vc-lq { width: 100%; } .vc-app input[type=search] { width: 100%; height: 38px; }
       .vc-seg button { height: 38px; padding: 0 13px; }
@@ -244,6 +292,7 @@
 <body>
 <div class="vc-app" id="vc-app">
   <header class="vc-head">
+    <div class="vc-ghost" id="vc-ghost" aria-hidden="true"></div>
     <a class="vc-back" id="vc-back" href="#" hidden><span aria-hidden="true">←</span> Todos os campeonatos</a>
     <div class="vc-headrow">
       <div>
@@ -321,6 +370,7 @@
     warn: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6 4 41h40z"/><path d="M24 19v11M24 35v.5"/></svg>',
     search: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="21" cy="21" r="12"/><path d="m30 30 12 12"/></svg>'
   };
+  var FLAG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 0h4v4H0zM8 0h4v4H8zM4 4h4v4H4zM12 4h4v4h-4zM0 8h4v4H0zM8 8h4v4H8zM4 12h4v4H4zM12 12h4v4h-4z"/></svg>';
   function btn(act, label) { return '<button type="button" class="vc-btn" data-act="' + act + '">' + esc(label) + '</button>'; }
   function linkBtn(cid, label) { return '<a class="vc-btn ghost" href="' + panelUrl(cid) + '" target="_blank" rel="noopener">' + esc(label) + ' ↗</a>'; }
   function stateBox(icon, title, text, actions) {
@@ -388,7 +438,7 @@
     $('vc-years').innerHTML = years.map(function (y) {
       return '<button type="button" data-y="' + y + '"' + (y === state.year ? ' class="is-active"' : '') + '>' + y + '</button>';
     }).join('');
-    $('vc-years').classList.toggle('is-off', !!q);
+    $('vc-years').classList.toggle('is-off', !!q); $('vc-ghost').textContent = q ? '' : state.year;
     var html = '', n = function (a) { return plural(a.length, 'campeonato', 'campeonatos'); };
     if (q) {
       var hits = state.list.filter(function (c) { return norm(c.name).indexOf(nq) >= 0; });
@@ -397,7 +447,7 @@
     } else {
       var live = state.list.filter(function (c) { return c.ongoing; });
       var rest = state.list.filter(function (c) { return !c.ongoing && year(c) === state.year; });
-      if (live.length) html += '<div class="vc-sect"><b>Em andamento</b></div><div class="vc-itemlist">' + live.map(function (c) { return itemHtml(c); }).join('') + '</div>';
+      if (live.length) html += '<div class="vc-sect"><b>Em andamento</b></div><div class="vc-itemlist live">' + live.map(function (c) { return itemHtml(c); }).join('') + '</div>';
       html += '<div class="vc-sect"><b>Temporada ' + state.year + '</b> ' + n(rest) + '</div><div class="vc-itemlist">' + rest.map(function (c) { return itemHtml(c); }).join('') + '</div>';
     }
     $('vc-items').innerHTML = html;
@@ -489,7 +539,8 @@
     var teams = state.kind === 'teams';
     var rowsAll = cls ? (teams ? cls.teams : cls.drivers) : [], races = cls ? (cls.races || []) : [];
     var hasPts = rowsAll.some(function (r) { return r.total > 0; });
-    var chip = ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '<span class="vc-chip">Encerrado</span>';
+    var chip = ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '<span class="vc-chip">' + FLAG + 'Encerrado</span>';
+    $('vc-ghost').textContent = splitName(info.name || d.name).t || year(info) || '';
 
     // controles que dependem do campeonato
     $('vc-classfield').hidden = !cls || d.classes.length < 2;
@@ -540,9 +591,10 @@
     var pod = $('vc-podium'), top3 = rowsAll.slice(0, 3), showPod = top3.length === 3;
     pod.hidden = !showPod; $('vc-app').classList.toggle('vc-hasp', showPod);
     if (showPod) pod.innerHTML = top3.map(function (r, i) {
+      var label = i === 0 ? (hasPts ? (ongoing ? 'Líder' : 'Campeão') : 'Vencedor') : (i + 1) + 'º lugar';
       var gap = i && hasPts ? '<span>−' + fmtPts(top.total - r.total) + ' do líder</span>' : '';
-      return '<div class="vc-pc p' + (i + 1) + '"><span class="vc-pn">' + (i + 1) + '</span><div class="vc-pi"><span class="vc-pname">' + esc(r.name) + '</span>' +
-        '<div class="vc-pmeta">' + (hasPts ? '<b>' + fmtPts(r.total) + ' pts</b>' + gap : '<span>' + (teams ? 'Equipe' : 'Posição de chegada') + '</span>') + '</div></div></div>';
+      return '<div class="vc-pc p' + (i + 1) + '"><span class="vc-pn">' + (i + 1) + '</span><div class="vc-pi"><span class="vc-plabel">' + label + '</span><span class="vc-pname">' + esc(r.name) + '</span>' +
+        '<div class="vc-pmeta">' + (hasPts ? '<b>' + fmtPts(r.total) + '<small>PTS</small></b>' + gap : '<span>' + (teams ? 'Equipe' : 'Posição de chegada') + '</span>') + '</div></div></div>';
     }).join('');
 
     // busca
@@ -563,7 +615,7 @@
       var cells = races.map(function (_, i) { var o = cell(r, i, teams, hasPts, showPts);
         return '<td class="vc-cell' + o.c + '" title="' + esc(o.title) + '">' + o.t + '</td>'; }).join('');
       var sub = teams ? r.drivers : r.car, diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
-      return '<tr><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '">' + r.pos + '</td>' +
+      return '<tr><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
         '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + '</td>' +
         cells + (hasPts ? '<td class="vc-total">' + fmtPts(r.total) + '<span class="vc-bar"><i style="width:' + pct(r.total) + '%"></i></span></td><td class="vc-gap">' + diff + '</td>' : '') + '</tr>';
     }).join('');
