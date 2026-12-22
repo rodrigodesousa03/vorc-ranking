@@ -26,7 +26,8 @@
     /* O tema estiliza a, img, ul/li, tabelas e títulos dentro de .post-body: tudo aqui leva .vc-app para vencer. */
     .vc-app a { text-decoration: none; }
     .vc-app img { margin: 0; }
-    .vc-app ul, .vc-app li { list-style: none; margin: 0; padding: 0; }
+    .vc-app ul, .vc-app ol, .vc-app li { list-style: none !important; margin: 0; padding: 0; }
+    .vc-app ol li::before, .vc-app ol li::marker { content: none !important; }
     .vc-app table { table-layout: auto; border-collapse: separate; border-spacing: 0; width: 100%; }
     .vc-app table th, .vc-app table td { border: none !important; }
     .vc-app [hidden] { display: none !important; }
@@ -186,13 +187,13 @@
     .vc-badge small { font: 700 10px/1 'Oxanium'; letter-spacing: 1.5px; color: var(--muted); } .vc-badge b { font: 800 22px/1 'Oxanium'; color: var(--text); }
     .vc-badge b.yr { font-size: 15px; letter-spacing: .5px; }
     a.vc-item.live .vc-badge { border-bottom-color: var(--green); }
-    .vc-lpod { flex: 0 0 auto; width: 250px; display: flex; flex-direction: column; gap: 3px; }
+    .vc-lpod { flex: 0 0 auto; width: 270px; display: flex; flex-direction: column; gap: 3px; }
     .vc-lpod li { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 13px/1.25 'Oxanium'; color: var(--muted); }
     .vc-lpod li:first-child { color: var(--text); font-weight: 800; font-size: 14px; }
     .vc-lpod i { flex: 0 0 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 800 11px/1 'Oxanium'; font-style: normal; color: #111; background: var(--bronze); }
     .vc-lpod li.p1 i { background: var(--gold); } .vc-lpod li.p2 i { background: var(--silver); }
     .vc-lpod span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .vc-lpod em { margin-left: auto; padding-left: 8px; font: 800 13px/1 'Oxanium'; font-style: normal; color: var(--accent-text); }
+    .vc-lpod em { margin-left: auto; padding-left: 8px; white-space: nowrap; flex: 0 0 auto; font: 800 13px/1 'Oxanium'; font-style: normal; color: var(--accent-text); }
 
     /* ─── PÓDIO (desktop) e barras de pontos ─── */
     .vc-pod { margin: 22px 24px 0; display: grid; grid-template-columns: 1fr 1.18fr 1fr; gap: 14px; align-items: end; }
