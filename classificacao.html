@@ -170,7 +170,7 @@
 
     /* ─── LISTA DE CAMPEONATOS (tela inicial) ─── */
     .vc-app a.vc-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; font: 700 13px 'Oxanium'; color: var(--accent-text) !important; }
-    .vc-app a.vc-back:hover { text-decoration: underline !important; }
+    .vc-app a.vc-back { margin-right: 22px; } .vc-app a.vc-back:hover { text-decoration: underline !important; }
     #vc-years { max-width: 100%; } .vc-seg.is-off button.is-active { background: var(--surface); color: var(--muted); }
     .vc-sect { margin: 18px 24px 8px; display: flex; align-items: center; gap: 10px; font: 700 12px/1 'Oxanium'; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
     .vc-sect b { color: var(--text); font-weight: 800; }
@@ -364,6 +364,7 @@
 <div class="vc-app" id="vc-app">
   <header class="vc-head">
     <div class="vc-ghost" id="vc-ghost" aria-hidden="true"></div>
+    <a class="vc-back" id="vc-volta" href="#" data-volta="1" hidden></a>
     <a class="vc-back" id="vc-back" href="#" hidden><span aria-hidden="true">←</span> Todos os campeonatos</a>
     <div class="vc-headrow">
       <div>
@@ -446,7 +447,37 @@
   }
 
   /* ---------- ligação com o ranking (VORCRating): nome do piloto → perfil, com o rating atual ---------- */
-  var RANKING = 'https://www.vorcseries.com.br/p/sistema-vorcrating.html';
+  var RANKING = local ? 'index.html' : 'https://www.vorcseries.com.br/p/sistema-vorcrating.html';
+    // ── Ida e volta entre Classificação e ranking ──
+    // Ao sair por um link para a outra página, guarda de onde saiu (endereço, rolagem e estado da tela).
+    // O destino mostra "← Voltar para …"; ao voltar, a tela é recolocada como estava.
+    var volta = {
+      get: function (k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
+      set: function (k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+      path: function (u) { try { return new URL(u, location.href).pathname; } catch (e) { return ''; } },
+      here: function (u) { try { var a = new URL(u, location.href); return a.pathname === location.pathname && a.hash === location.hash; } catch (e) { return false; } },
+      // origem: só vale se o visitante chegou mesmo pelo link da outra página
+      from: function () { var b = this.get('vorcBack'); return b && b.to === location.pathname && this.path(document.referrer) === this.path(b.url) && document.referrer ? b : null; },
+      // estado a recolocar: veio pelo "← Voltar" ou pelo botão voltar do navegador
+      restore: function () {
+        var r = this.get('vorcRestore'); try { sessionStorage.removeItem('vorcRestore'); } catch (e) {}
+        var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+        if (!r && nav.type === 'back_forward') r = this.get('vorcBack');
+        return r && this.here(r.url) ? r : null;
+      },
+      watch: function (target, describe) {
+        var self = this, to = this.path(target);
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[href]');
+          if (!a || a.dataset.volta || self.path(a.href) !== to || to === location.pathname) return;
+          var d = describe(); self.set('vorcBack', { to: to, url: location.href, y: window.pageYOffset, label: d.label, state: d.state });
+        }, true);
+      },
+      scroll: function (y) { // espera o conteúdo ter altura suficiente (os dados chegam aos poucos)
+        var n = 0; (function go() { if (document.documentElement.scrollHeight >= y + window.innerHeight || ++n > 20) window.scrollTo(0, y); else setTimeout(go, 150); })();
+      }
+    };
+  var pend = null; // estado a recolocar quando a classificação terminar de carregar
   var SHEET = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSZpKW7_n6v478FyxI4lC9u3dYrmzFX6fg5PmVT3rXxiFPfyn3Bu9K4Iu_stCB26g/pub?gid=1711806708&single=true&output=csv';
   var rk = { by: null, links: {} };
   function rkey(s) { return norm(s).replace(/[^a-z0-9]/g, ''); } // mesma regra de norm() no scripts/link_ranking.py
@@ -512,6 +543,7 @@
       if (state.view === 'detail' && String(state.cid) === String(want)) return;
       setView('detail');
       if (String(state.cid) !== String(want)) { state.cls = wantCls(); state.kind = 'drivers'; state.q = ''; $('vc-q').value = ''; state.data = null; state.open = {}; }
+      if (pend && pend.state) { ['cls', 'kind', 'show', 'detail', 'open', 'q'].forEach(function (k) { if (pend.state[k] != null) state[k] = pend.state[k]; }); $('vc-q').value = state.q; }
       load(want);
     } else { setView('list'); renderList(); }
     toTop();
@@ -590,6 +622,17 @@
 
   function init() {
     loadRanking();
+    pend = volta.restore();
+    var from = volta.from();
+    if (from) {
+      $('vc-volta').innerHTML = '<span aria-hidden="true">←</span> Voltar para ' + esc(from.label); $('vc-volta').href = from.url; $('vc-volta').hidden = false;
+      $('vc-volta').addEventListener('click', function () { volta.set('vorcRestore', from); });
+    }
+    volta.watch(RANKING, function () {
+      var c = find(state.cid);
+      return { label: state.view === 'detail' && c ? splitName(c.name).title : 'a Classificação',
+        state: { cls: state.cls, kind: state.kind, show: state.show, detail: state.detail, open: state.open, q: state.q } };
+    });
     $('vc-kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; render(); } });
     $('vc-dview').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.detail = b.dataset.d; render(); } });
     $('vc-show').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.show = b.dataset.s; render(); } });
@@ -633,6 +676,7 @@
       state.data = d;
       if (!d.classes.some(function (c) { return c.name === state.cls; })) state.cls = d.classes[0] ? d.classes[0].name : 'Overall';
       render();
+      if (pend) { volta.scroll(pend.y); pend = null; }
     }).catch(function () {
       state.data = null; $('vc-leader').hidden = true;
       showState(stateBox('warn', 'Não foi possível carregar este campeonato',

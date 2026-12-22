@@ -734,6 +734,9 @@
     .modal-close:hover { color: var(--orange); }
     .modal-title { font: italic 800 21px/1.1 var(--display); text-transform: uppercase; letter-spacing: .5px; color: #fff; padding-right: 30px; }
     .modal-subtitle { font: 600 12px var(--display); letter-spacing: 1.5px; text-transform: uppercase; color: var(--orange); margin: 8px 0 18px; }
+    .vr-app a.volta-link { display: block; padding: 13px 32px; background: var(--card); border-bottom: 1px solid var(--border); color: var(--orange) !important; font: italic 700 14px/1.2 var(--display); text-decoration: none !important; }
+    .vr-app a.volta-link:hover { text-decoration: underline !important; }
+    @media (max-width: 768px) { .vr-app a.volta-link { padding: 12px 16px; } }
     #modal-overlay a.modal-classif { display: inline-block; margin: 0 0 16px; padding: 10px 18px; background: var(--orange); color: #111 !important; font: italic 800 13px/1 var(--display); text-transform: uppercase; letter-spacing: .5px; text-decoration: none !important; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
     .modal-pos { color: var(--orange); font: italic 800 16px var(--display); }
 
@@ -1153,7 +1156,7 @@
 
     // Ligação com a página de Classificação (gerada por scripts/link_ranking.py):
     // "T5 2026|Super Formula" -> [cid, classe]. É um extra: se falhar, o modal só fica sem o botão.
-    const CLASSIF_URL = 'https://www.vorcseries.com.br/p/classificacao.html';
+    const CLASSIF_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'classificacao.html' : 'https://www.vorcseries.com.br/p/classificacao.html';
     let classifLinks = {};
     fetch('https://rodrigodesousa03.github.io/vorc-ranking/data/ranking-links.json')
       .then(r => r.ok ? r.json() : {}).then(d => { classifLinks = d.champs || {}; }).catch(() => {});
@@ -1165,7 +1168,63 @@
       return `<a class="modal-classif" href="${CLASSIF_URL}#cid=${l[0]}${cls}">Ver classificação completa →</a>`;
     }
 
+    // ── Ida e volta entre Classificação e ranking ──
+    // Ao sair por um link para a outra página, guarda de onde saiu (endereço, rolagem e estado da tela).
+    // O destino mostra "← Voltar para …"; ao voltar, a tela é recolocada como estava.
+    var volta = {
+      get: function (k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
+      set: function (k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+      path: function (u) { try { return new URL(u, location.href).pathname; } catch (e) { return ''; } },
+      here: function (u) { try { var a = new URL(u, location.href); return a.pathname === location.pathname && a.hash === location.hash; } catch (e) { return false; } },
+      // origem: só vale se o visitante chegou mesmo pelo link da outra página
+      from: function () { var b = this.get('vorcBack'); return b && b.to === location.pathname && this.path(document.referrer) === this.path(b.url) && document.referrer ? b : null; },
+      // estado a recolocar: veio pelo "← Voltar" ou pelo botão voltar do navegador
+      restore: function () {
+        var r = this.get('vorcRestore'); try { sessionStorage.removeItem('vorcRestore'); } catch (e) {}
+        var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+        if (!r && nav.type === 'back_forward') r = this.get('vorcBack');
+        return r && this.here(r.url) ? r : null;
+      },
+      watch: function (target, describe) {
+        var self = this, to = this.path(target);
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[href]');
+          if (!a || a.dataset.volta || self.path(a.href) !== to || to === location.pathname) return;
+          var d = describe(); self.set('vorcBack', { to: to, url: location.href, y: window.pageYOffset, label: d.label, state: d.state });
+        }, true);
+      },
+      scroll: function (y) { // espera o conteúdo ter altura suficiente (os dados chegam aos poucos)
+        var n = 0; (function go() { if (document.documentElement.scrollHeight >= y + window.innerHeight || ++n > 20) window.scrollTo(0, y); else setTimeout(go, 150); })();
+      }
+    };
+    let modalAberto = null; // [campeonato, temporada] da janela aberta, para reabrir na volta
+
+    function initVolta() {
+      const from = volta.from();
+      if (from) {
+        const a = document.createElement('a');
+        a.className = 'volta-link'; a.href = from.url; a.dataset.volta = '1'; a.textContent = `← Voltar para ${from.label}`;
+        a.addEventListener('click', () => volta.set('vorcRestore', from));
+        document.querySelector('.tab-strip').insertAdjacentElement('afterend', a);
+      }
+      volta.watch(CLASSIF_URL, () => {
+        const h = location.hash;
+        return {
+          label: h.startsWith('#piloto/') ? `o perfil de ${decodeURIComponent(h.slice(8))}` : 'o ranking',
+          state: { modal: modalAberto },
+        };
+      });
+    }
+
+    function restaurarVolta() {
+      const r = volta.restore();
+      if (!r) return;
+      volta.scroll(r.y);
+      if (r.state?.modal) openCampeonatoModal(...r.state.modal);
+    }
+
     function openCampeonatoModal(campeonato, temporada) {
+      modalAberto = [campeonato, temporada];
       const rows = (dataCache.historico || [])
         .filter(d => d['Campeonato'] === campeonato && d['Temporada'] === temporada)
         .slice()
@@ -1202,6 +1261,7 @@
     }
 
     function closeModal() {
+      modalAberto = null;
       document.getElementById('modal-overlay').classList.remove('show');
     }
 
@@ -1634,6 +1694,7 @@
         document.getElementById('global-loading').style.display = 'none';
         document.getElementById('last-update').textContent = new Date().toLocaleTimeString('pt-BR');
         router();
+        restaurarVolta();
       }
 
       Papa.parse(csvUrl(GIDS.pilotos), {
@@ -2426,6 +2487,7 @@
     Chart.defaults.color = '#8a8a96';
 
     window.addEventListener('hashchange', router);
+    initVolta();
     loadConfig();
     loadPilotos();
   </script>
