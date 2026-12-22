@@ -734,6 +734,7 @@
     .modal-close:hover { color: var(--orange); }
     .modal-title { font: italic 800 21px/1.1 var(--display); text-transform: uppercase; letter-spacing: .5px; color: #fff; padding-right: 30px; }
     .modal-subtitle { font: 600 12px var(--display); letter-spacing: 1.5px; text-transform: uppercase; color: var(--orange); margin: 8px 0 18px; }
+    #modal-overlay a.modal-classif { display: inline-block; margin: 0 0 16px; padding: 10px 18px; background: var(--orange); color: #111 !important; font: italic 800 13px/1 var(--display); text-transform: uppercase; letter-spacing: .5px; text-decoration: none !important; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
     .modal-pos { color: var(--orange); font: italic 800 16px var(--display); }
 
     /* ─── ANIMAÇÕES ─── */
@@ -1150,6 +1151,20 @@
       });
     }
 
+    // Ligação com a página de Classificação (gerada por scripts/link_ranking.py):
+    // "T5 2026|Super Formula" -> [cid, classe]. É um extra: se falhar, o modal só fica sem o botão.
+    const CLASSIF_URL = 'https://www.vorcseries.com.br/p/classificacao.html';
+    let classifLinks = {};
+    fetch('https://rodrigodesousa03.github.io/vorc-ranking/data/ranking-links.json')
+      .then(r => r.ok ? r.json() : {}).then(d => { classifLinks = d.champs || {}; }).catch(() => {});
+
+    function classifLinkHtml(campeonato, temporada) {
+      const l = classifLinks[`${temporada}|${campeonato}`];
+      if (!l) return '';
+      const cls = l[1] && l[1] !== 'Overall' ? `&cls=${encodeURIComponent(l[1])}` : '';
+      return `<a class="modal-classif" href="${CLASSIF_URL}#cid=${l[0]}${cls}">Ver classificação completa →</a>`;
+    }
+
     function openCampeonatoModal(campeonato, temporada) {
       const rows = (dataCache.historico || [])
         .filter(d => d['Campeonato'] === campeonato && d['Temporada'] === temporada)
@@ -1159,6 +1174,7 @@
       document.getElementById('modal-body').innerHTML = `
         <div class="modal-title">${campeonato}</div>
         <div class="modal-subtitle">${temporada} · ${rows.length} piloto${rows.length===1?'':'s'}</div>
+        ${classifLinkHtml(campeonato, temporada)}
         ${rows.length ? `
         <div class="hist-table-wrap">
           <table class="hist-table">

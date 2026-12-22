@@ -35,6 +35,10 @@ jobs:
             python3 scripts/fetch_r2la.py
           fi
 
+      - name: Ligar os campeonatos ao ranking
+        continue-on-error: true   # planilha fora do ar não impede a atualização da classificação
+        run: python3 scripts/link_ranking.py
+
       - name: Commitar se mudou
         run: |
           if [ -n "$(git status --porcelain data)" ]; then

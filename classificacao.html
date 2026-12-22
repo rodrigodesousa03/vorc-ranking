@@ -308,6 +308,11 @@
     .vc-cm { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border); font: 600 14px/1.2 'Oxanium'; color: var(--text); }
     .vc-cm b { font: 800 16px/1 'Oxanium'; font-style: italic; color: var(--accent-text); } .vc-cm.oth { color: var(--muted); font-style: italic; } .vc-cm.oth b { color: var(--muted); }
 
+    /* ─── LINK PARA O PERFIL NO RANKING (com o rating atual ao lado) ─── */
+    .vc-app a.vc-plink { color: inherit !important; } .vc-app a.vc-plink:hover, .vc-app a.vc-plink:focus-visible { color: var(--accent-text) !important; text-decoration: underline !important; }
+    .vc-rt { display: inline-block; margin-left: 8px; padding: 2px 6px; border: 1px solid var(--border-2); font: 700 11px/1.2 'Oxanium'; color: var(--accent-text); vertical-align: 1px; }
+    .vc-app a.vc-prof { display: block; padding: 11px 12px; border-top: 1px solid var(--border); font: 700 14px/1.2 'Oxanium'; color: var(--accent-text) !important; }
+
     /* ─── EVENTO (prova única): destaques da corrida + resultado, sem pontos ─── */
     .vc-app [hidden] { display: none !important; }
     .vc-hls { margin: 14px 24px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
@@ -440,6 +445,32 @@
     return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
   }
 
+  /* ---------- ligação com o ranking (VORCRating): nome do piloto → perfil, com o rating atual ---------- */
+  var RANKING = 'https://www.vorcseries.com.br/p/sistema-vorcrating.html';
+  var SHEET = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSZpKW7_n6v478FyxI4lC9u3dYrmzFX6fg5PmVT3rXxiFPfyn3Bu9K4Iu_stCB26g/pub?gid=1711806708&single=true&output=csv';
+  var rk = { by: null, links: {} };
+  function rkey(s) { return norm(s).replace(/[^a-z0-9]/g, ''); } // mesma regra de norm() no scripts/link_ranking.py
+  function csvLine(l) { var out = [], re = /("(?:[^"]|"")*"|[^,]*)(?:,|$)/g, m; while (re.lastIndex <= l.length && (m = re.exec(l))) { out.push(m[1].replace(/^"|"$/g, '').replace(/""/g, '"')); if (re.lastIndex >= l.length) break; } return out; }
+  function loadRanking() { // é um extra: se a planilha falhar, a classificação aparece igual, só sem os links
+    Promise.all([fetch(SHEET).then(function (r) { if (!r.ok) throw 0; return r.text(); }), getJSON('ranking-links.json').catch(function () { return {}; })]).then(function (a) {
+      var ls = a[0].split(/\r?\n/), h = csvLine(ls[0]), iN = h.indexOf('Piloto'), iR = h.indexOf('Rating'), by = {};
+      if (iN < 0 || iR < 0) return;
+      ls.slice(1).forEach(function (l) { var c = csvLine(l), n = (c[iN] || '').trim(); if (n) by[rkey(n)] = { name: n, rating: Math.round(parseFloat(c[iR]) || 0) }; });
+      rk.by = by; rk.links = a[1];
+      if (state.view === 'detail' && state.data) render();
+    }).catch(function () {});
+  }
+  function profile(name) {
+    if (!rk.by) return null;
+    var L = rk.links, al = ((L.alias || {})[state.cid] || {})[name] || (L.names || {})[name];
+    return rk.by[rkey(name)] || (al && rk.by[rkey(al)]) || null;
+  }
+  function profUrl(p) { return RANKING + '#piloto/' + encodeURIComponent(p.name); }
+  function person(name, q, chip) { // nome com link para o perfil; sem perfil, só o nome
+    var p = profile(name), t = q ? hl(name, q) : esc(name); if (!p) return t;
+    return '<a class="vc-plink" href="' + esc(profUrl(p)) + '" title="Ver perfil no ranking">' + t + '</a>' + (chip ? '<span class="vc-rt" title="Rating atual no ranking">' + p.rating + '</span>' : '');
+  }
+
   /* ---------- estados vazios ---------- */
   var ICONS = {
     flag: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 42V6"/><path d="M10 8h26l-5 9 5 9H10"/><path d="M10 8v18" /></svg>',
@@ -460,6 +491,7 @@
 
   /* ---------- navegação: lista de campeonatos (#) ↔ classificação de um campeonato (#cid=N) ---------- */
   function wantCid() { return new URLSearchParams(location.search).get('cid') || (location.hash.match(/cid=(\d+)/) || [])[1] || ''; }
+  function wantCls() { var m = location.hash.match(/[&#]cls=([^&]+)/); try { return m ? decodeURIComponent(m[1]) : 'Overall'; } catch (e) { return 'Overall'; } }
   function find(cid) { return state.list.filter(function (c) { return String(c.cid) === String(cid); })[0]; }
   function setView(v) {
     state.view = v;
@@ -479,7 +511,7 @@
     if (info) {
       if (state.view === 'detail' && String(state.cid) === String(want)) return;
       setView('detail');
-      if (String(state.cid) !== String(want)) { state.cls = 'Overall'; state.kind = 'drivers'; state.q = ''; $('vc-q').value = ''; state.data = null; state.open = {}; }
+      if (String(state.cid) !== String(want)) { state.cls = wantCls(); state.kind = 'drivers'; state.q = ''; $('vc-q').value = ''; state.data = null; state.open = {}; }
       load(want);
     } else { setView('list'); renderList(); }
     toTop();
@@ -557,6 +589,7 @@
   }
 
   function init() {
+    loadRanking();
     $('vc-kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; render(); } });
     $('vc-dview').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.detail = b.dataset.d; render(); } });
     $('vc-show').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.show = b.dataset.s; render(); } });
@@ -582,6 +615,7 @@
     }
     $('vc-table').addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr.vc-row'); if (tr && tr === e.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleRow(tr); } });
     $('vc-table').addEventListener('click', function (e) {
+      if (e.target.closest('a')) return; // link do piloto não abre a linha
       var tr = e.target.closest('tr.vc-row'); if (tr) return toggleRow(tr);
       var b = e.target.closest('[data-act]'); if (!b) return;
       if (b.dataset.act === 'retry') { state.list.length && state.cid ? load(state.cid) : boot(); }
@@ -688,7 +722,7 @@
     var top3 = rows.slice(0, 3), showPod = top3.length === 3, pod = $('vc-podium');
     pod.hidden = !showPod; $('vc-app').classList.toggle('vc-hasp', showPod);
     if (showPod) pod.innerHTML = top3.map(function (r, k) {
-      return '<div class="vc-pc p' + (k + 1) + '"><span class="vc-pn">' + (k + 1) + '</span><div class="vc-pi"><span class="vc-plabel">' + (k ? (k + 1) + 'º lugar' : 'Vencedor') + '</span><span class="vc-pname">' + esc(r.name) + '</span>' +
+      return '<div class="vc-pc p' + (k + 1) + '"><span class="vc-pn">' + (k + 1) + '</span><div class="vc-pi"><span class="vc-plabel">' + (k ? (k + 1) + 'º lugar' : 'Vencedor') + '</span><span class="vc-pname">' + person(r.name) + '</span>' +
         '<div class="vc-pmeta">' + (r.team ? '<span>' + esc(r.team) + '</span>' : '') + (r.grid ? '<span>Largou em ' + r.grid + 'º</span>' : '') + (k && has ? '<span>' + r.diff + '</span>' : '') + '</div></div></div>';
     }).join('');
 
@@ -705,7 +739,7 @@
       if (up) hls.push(['Maior recuperação', up.name, 'De ' + up.grid + 'º para ' + up.pos + 'º']);
     }
     $('vc-hls').hidden = !hls.length;
-    $('vc-hls').innerHTML = hls.map(function (h) { return '<div class="vc-hl"><small>' + h[0] + '</small><b>' + esc(h[1]) + '</b><span>' + h[2] + '</span></div>'; }).join('');
+    $('vc-hls').innerHTML = hls.map(function (h) { return '<div class="vc-hl"><small>' + h[0] + '</small><b>' + person(h[1]) + '</b><span>' + h[2] + '</span></div>'; }).join('');
 
     // resultado
     var list = !q ? rows : rows.filter(function (r) { return norm([r.name, r.team, r.car, r.c].join(' ')).indexOf(nq) >= 0; });
@@ -721,7 +755,7 @@
     var body = list.map(function (r) {
       var e = r.ev, s = sub(r);
       return '<tr' + (r.out ? ' class="out"' : '') + '><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
-        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + tags(r) + (s ? '<span class="vc-sub">' + hl(s, q) + '</span>' : '') + '</td>' +
+        '<td class="c2 l"><span class="vc-name">' + person(r.name, q, true) + '</span>' + tags(r) + (s ? '<span class="vc-sub">' + hl(s, q) + '</span>' : '') + '</td>' +
         (showC ? '<td>' + (r.c ? '<span class="vc-ctag">' + esc(r.c) + '</span>' : '–') + '</td>' : '') +
         (has ? '<td>' + (r.grid ? r.grid + 'º' : '–') + '</td><td>' + gainHtml(r.gain) + '</td><td>' + (e ? e.laps : '–') + '</td>' +
           (hasLed ? '<td>' + (e && e.led ? e.led : '<span class="vc-same">–</span>') + '</td>' : '') + '<td>' + r.diff + '</td>' : '') + '</tr>';
@@ -729,7 +763,7 @@
     var cards = list.map(function (r) {
       var s = sub(r, true);
       return '<div class="vc-card' + (r.out ? ' out' : '') + '"><div class="vc-csum"><span class="vc-cpos' + (r.pos <= 3 ? ' p' + r.pos : '') + '">' + r.pos + '</span>' +
-        '<span class="vc-cmain"><span class="vc-name">' + hl(r.name, q) + '</span>' + (s ? '<span class="vc-sub">' + hl(s, q) + '</span>' : '') + '</span>' +
+        '<span class="vc-cmain"><span class="vc-name">' + person(r.name, q) + '</span>' + (s ? '<span class="vc-sub">' + hl(s, q) + '</span>' : '') + '</span>' +
         (has ? '<span class="vc-cright"><b>' + r.diff + '</b><small>' + (r.grid ? 'Largou em ' + r.grid + 'º ' + (r.gain == null ? '' : gainHtml(r.gain)) : '') + '</small></span>' : '') + '</div></div>';
     }).join('');
     $('vc-table').innerHTML = '<div class="vc-tablewrap"><table class="vc-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div><div class="vc-cards">' + cards + '</div>';
@@ -804,7 +838,7 @@
     if (showPod) pod.innerHTML = top3.map(function (r, i) {
       var label = i === 0 ? (hasPts ? (ongoing ? 'Líder' : 'Campeão') : 'Vencedor') : (i + 1) + 'º lugar';
       var gap = i && hasPts ? '<span>−' + fmtPts(top.total - r.total) + ' do líder</span>' : '';
-      return '<div class="vc-pc p' + (i + 1) + '"><span class="vc-pn">' + (i + 1) + '</span><div class="vc-pi"><span class="vc-plabel">' + label + '</span><span class="vc-pname">' + esc(r.name) + '</span>' +
+      return '<div class="vc-pc p' + (i + 1) + '"><span class="vc-pn">' + (i + 1) + '</span><div class="vc-pi"><span class="vc-plabel">' + label + '</span><span class="vc-pname">' + (teams ? esc(r.name) : person(r.name)) + '</span>' +
         '<div class="vc-pmeta">' + (hasPts ? '<b>' + fmtPts(r.total) + '<small>PTS</small></b>' + gap : '<span>' + (teams ? 'Equipe' : 'Posição de chegada') + '</span>') + '</div></div></div>';
     }).join('');
 
@@ -901,7 +935,7 @@
         if (ms.length) {
           var cvs = ms.map(function (m) { return colVals(m, true); });
           var ml = function (inner, cls_) { return '<div class="vc-ml' + (cls_ || '') + '">' + inner + '</div>'; };
-          det = '<td class="c1"></td><td class="c2 l">' + ms.map(function (m) { return ml('<span class="vc-mn"' + (m.other ? ' title="Pontos da equipe que não aparecem na lista de pilotos (piloto não identificado)"' : '') + '>' + esc(m.name) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td>' +
+          det = '<td class="c1"></td><td class="c2 l">' + ms.map(function (m) { return ml('<span class="vc-mn"' + (m.other ? ' title="Pontos da equipe que não aparecem na lista de pilotos (piloto não identificado)"' : '') + '>' + (m.other ? esc(m.name) : person(m.name)) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td>' +
             vals.map(function (_, j) { return '<td class="vc-dcell">' + cvs.map(function (cv, k) { return ml('<span class="vc-mv' + cv[j].c + '">' + cv[j].t + '</span>', ms[k].other ? ' oth' : ''); }).join('') + '</td>'; }).join('') +
             '<td class="vc-dcell">' + ms.map(function (m) { return ml('<span class="vc-mv vc-total">' + fmtPts(m.total) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td><td></td>';
         }
@@ -916,7 +950,7 @@
       var sub = subOf(r, teams, rule), diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
       var key = state.cls + '|' + state.kind + '|' + r.name, isOpen = expandable && !!state.open[key];
       return '<tr' + (expandable ? ' class="vc-row' + (isOpen ? ' is-open' : '') + '" data-k="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + isOpen + '" title="' + (teams ? 'Clique para ver os pontos de cada piloto' : 'Clique para ver as baterias') + '"' : '') + '><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
-        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + (expandable ? '<span class="vc-rchev"></span>' : '') + '</td>' +
+        '<td class="c2 l"><span class="vc-name">' + (teams ? hl(r.name, q) : person(r.name, q, true)) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + (expandable ? '<span class="vc-rchev"></span>' : '') + '</td>' +
         cells + (hasPts ? '<td class="vc-total">' + fmtPts(r.total) + '<span class="vc-bar"><i style="width:' + pct(r.total) + '%"></i></span></td><td class="vc-gap">' + diff + '</td>' : '') + '</tr>' +
         (expandable ? '<tr class="vc-det' + (teams ? ' team' : '') + '"' + (isOpen ? '' : ' hidden') + '>' + det + '</tr>' : '');
     }).join('');
@@ -944,8 +978,10 @@
       if (teams && hasPts) { // equipe: de onde vieram os pontos (total de cada piloto)
         var msc = membersOf(r);
         if (msc.length) mem = '<div class="vc-cmem"><div class="vc-gh"><span>Pilotos</span><b>Pontos</b></div>' + msc.map(function (m) {
-          return '<div class="vc-cm' + (m.other ? ' oth' : '') + '"><span>' + esc(m.name) + '</span><b>' + fmtPts(m.total) + '</b></div>'; }).join('') + '</div>';
+          return '<div class="vc-cm' + (m.other ? ' oth' : '') + '"><span>' + (m.other ? esc(m.name) : person(m.name)) + '</span><b>' + fmtPts(m.total) + '</b></div>'; }).join('') + '</div>';
       }
+      var pf = !teams && profile(r.name); // no celular o toque no nome abre as etapas; o perfil fica dentro do cartão
+      if (pf) mem += '<a class="vc-prof" href="' + esc(profUrl(pf)) + '">Ver perfil no ranking · rating ' + pf.rating + ' →</a>';
       return '<details class="vc-card"><summary class="vc-csum">' + summary + '</summary><div class="vc-cgrid">' + grid + '</div>' + mem + '</details>';
     }).join('');
 
