@@ -105,6 +105,32 @@ def count_stages(races):
     return n
 
 
+def abbrev(full):
+    """Como o r2la abrevia o piloto na tabela de equipes: inicial do 1º nome + último termo
+    ("Vinicius de Oliveira" → "V. Oliveira", "Edgar Horst Jr" → "E. Jr")."""
+    parts = full.split()
+    return f"{parts[0][0]}. {parts[-1]}" if len(parts) > 1 else full
+
+
+def add_teams(cls):
+    """O r2la só liga piloto↔equipe pelos nomes abreviados da tabela de equipes. Cruza com os nomes
+    completos para gravar `team` em cada piloto e trocar as abreviações por nomes completos.
+    Só atribui quando a abreviação é única na classe — na dúvida, não chuta."""
+    by_abbr = {}
+    for d in cls["drivers"]:
+        by_abbr.setdefault(abbrev(d["name"]), []).append(d)
+    for t in cls["teams"]:
+        full = []
+        for tok in [x.strip() for x in (t["drivers"] or "").split(",") if x.strip()]:
+            m = by_abbr.get(tok, [])
+            if len(m) == 1:
+                m[0]["team"] = t["name"]
+                full.append(m[0]["name"])
+            else:
+                full.append(tok)
+        t["drivers"] = ", ".join(full)
+
+
 def slim(cid, meta, raw):
     """Reduz o export do r2la ao que o site usa (sem 'Driver Stats', que é grande)."""
     classes = []
@@ -130,8 +156,9 @@ def slim(cid, meta, raw):
                 "points": [num(p) for p in t.get("points", [])],
                 "total": num(t.get("points_sum")) or 0,
             })
-        classes.append({"name": name, "races": ds.get("races") or ts.get("races") or [],
-                        "drivers": drivers, "teams": teams})
+        cls = {"name": name, "races": ds.get("races") or ts.get("races") or [], "drivers": drivers, "teams": teams}
+        add_teams(cls)
+        classes.append(cls)
     # "Overall" sempre primeiro
     classes.sort(key=lambda c: (c["name"] != "Overall", c["name"].lower()))
     return {"cid": cid, "name": meta["name"], "date": meta["date"], "classes": classes}

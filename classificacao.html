@@ -362,7 +362,7 @@
       <div class="vc-seg" id="vc-show" role="group" aria-label="Valor mostrado nas etapas"><button class="is-active" data-s="points">Pontos</button><button data-s="pos">Chegada</button></div></div>
     <div class="vc-field" id="vc-dfield" hidden><span class="lbl">Baterias</span>
       <div class="vc-seg" id="vc-dview" role="group" aria-label="Como mostrar as baterias"><button class="is-active" data-d="stage">Por etapa</button><button data-d="heat">Por bateria</button></div></div>
-    <div class="vc-field"><label for="vc-q">Buscar</label><input type="search" id="vc-q" placeholder="Piloto, equipe ou carro" autocomplete="off" /></div>
+    <div class="vc-field"><label for="vc-q">Buscar</label><input type="search" id="vc-q" placeholder="Piloto ou equipe" autocomplete="off" /></div>
   </div>
 
   <div id="vc-note"></div>
@@ -580,6 +580,19 @@
     });
     return out;
   }
+  // linha de baixo do nome: equipe do piloto. O carro só entra quando informa algo: se quase todos usam o mesmo
+  // (80%+), aparece só para quem é exceção; se há mistura de carros, aparece para todos; carro único não aparece.
+  function carRule(rows) {
+    var cnt = {}, best = 0, mode = '';
+    rows.forEach(function (r) { cnt[r.car] = (cnt[r.car] || 0) + 1; if (cnt[r.car] > best) { best = cnt[r.car]; mode = r.car; } });
+    if (Object.keys(cnt).length <= 1) return { all: false, mode: mode, exceptions: false };
+    return best / rows.length >= 0.8 ? { all: false, mode: mode, exceptions: true } : { all: true, mode: mode, exceptions: false };
+  }
+  function subOf(r, teams, rule) {
+    if (teams) return r.drivers;
+    var showCar = r.car && (rule.all || (rule.exceptions && r.car !== rule.mode));
+    return [r.team, showCar ? r.car : ''].filter(Boolean).join(' · ');
+  }
   function stageSum(r, g) { var t = 0, any = false; g.idx.forEach(function (i) { if (r.points[i] != null) { t += r.points[i]; any = true; } }); return any ? t : null; }
   function fmtSum(v) { return v == null ? '–' : fmtPts(v); }
   function stagesText(g, races) { return g.length === races.length ? plural(g.length, 'etapa', 'etapas') : plural(g.length, 'etapa', 'etapas') + ' · ' + plural(races.length, 'bateria', 'baterias'); }
@@ -605,6 +618,7 @@
     var teams = state.kind === 'teams';
     var rowsAll = cls ? (teams ? cls.teams : cls.drivers) : [], races = cls ? (cls.races || []) : [], groups = groupRaces(races);
     var hasPts = rowsAll.some(function (r) { return r.total > 0; });
+    var rule = carRule(rowsAll);
     var chip = ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '<span class="vc-chip">' + FLAG + 'Encerrado</span>';
     $('vc-ghost').textContent = splitName(info.name || d.name).t || year(info) || '';
 
@@ -666,7 +680,7 @@
     }).join('');
 
     // busca
-    var q = state.q, rows = !q ? rowsAll : rowsAll.filter(function (r) { return norm([r.name, r.car, r.drivers].join(' ')).indexOf(norm(q)) >= 0; });
+    var q = state.q, rows = !q ? rowsAll : rowsAll.filter(function (r) { return norm([r.name, r.team, r.car, r.drivers].join(' ')).indexOf(norm(q)) >= 0; });
     if (!rows.length) {
       return $('vc-table').innerHTML = stateBox('search', 'Nenhum resultado para “' + q + '”',
         'Confira a grafia ou tente só o sobrenome.', btn('clear', 'Limpar busca')), $('vc-legend').innerHTML = '';
@@ -711,7 +725,7 @@
           cells += '<td class="vc-cell' + o.c + (k === 0 ? gs : '') + '" title="' + esc(races[i] + (o.title ? ': ' + o.title : '')) + '">' + o.t + '</td>'; });
         if (multi && showSub && n > 1) { var sv = stageSum(r, g); cells += '<td class="vc-cell st' + (sv == null ? ' none' : '') + '" title="Soma das baterias de ' + esc(g.name) + '">' + fmtSum(sv) + '</td>'; }
       });
-      var sub = teams ? r.drivers : r.car, diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
+      var sub = subOf(r, teams, rule), diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
       var key = state.cls + '|' + state.kind + '|' + r.name, isOpen = collapse && !!state.open[key];
       return '<tr' + (collapse ? ' class="vc-row' + (isOpen ? ' is-open' : '') + '" data-k="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + isOpen + '" title="Clique para ver as baterias"' : '') + '><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
         '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + (collapse ? '<span class="vc-rchev"></span>' : '') + '</td>' +
@@ -721,7 +735,7 @@
 
     // cartões (celular): posição, nome e pontos de relance; toque para ver as etapas
     var cards = rows.map(function (r) {
-      var sub = teams ? r.drivers : r.car, diff = r.pos === 1 ? 'líder' : '−' + fmtPts(leaderTotal - r.total);
+      var sub = subOf(r, teams, rule), diff = r.pos === 1 ? 'líder' : '−' + fmtPts(leaderTotal - r.total);
       var expandable = races.length > 1 || (hasPts && races.length === 1 && false);
       var summary = '<span class="vc-cpos' + (r.pos <= 3 ? ' p' + r.pos : '') + '">' + r.pos + '</span>' +
         '<span class="vc-cmain"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + '</span>' +
