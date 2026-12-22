@@ -739,15 +739,39 @@
       return out;
     };
     // equipe → pilotos que fizeram a soma (nomes da tabela de equipes casados com a classificação de pilotos) + "Outros" quando não fecha
+    var teamCount = {}; // em quantas equipes da classe cada piloto aparece (quem trocou de equipe aparece em 2+)
+    (cls ? cls.teams : []).forEach(function (tm) { (tm.drivers || '').split(',').forEach(function (tok) { tok = tok.trim(); if (tok) teamCount[tok] = (teamCount[tok] || 0) + 1; }); });
+    var round2 = function (v) { return Math.round(v * 100) / 100; };
     var membersOf = function (t) {
-      var seen = {}, ms = [];
+      var seen = {}, base = [];
       (t.drivers || '').split(',').forEach(function (tok) {
         tok = tok.trim(); var m = (cls.drivers || []).filter(function (d) { return d.name === tok; })[0];
-        if (m && !seen[m.name]) { seen[m.name] = 1; ms.push(m); }
+        if (m && !seen[m.name]) { seen[m.name] = 1; base.push(m); }
+      });
+      var P = function (m, i) { return m.points[i] || 0; };
+      var shared = base.filter(function (m) { return teamCount[m.name] > 1; }), fixed = base.filter(function (m) { return !(teamCount[m.name] > 1); });
+      var inc = {}; base.forEach(function (m) { inc[m.name] = races.map(function () { return true; }); });
+      // piloto que correu por duas equipes: em cada corrida, vale só a combinação que soma exatamente os pontos da equipe
+      if (shared.length && shared.length <= 6) races.forEach(function (_, i) {
+        var tp = t.points[i]; if (tp == null) return;
+        var target = tp - fixed.reduce(function (a, m) { return a + P(m, i); }, 0), found = [];
+        for (var mask = 0; mask < (1 << shared.length); mask++) {
+          var sum = 0; shared.forEach(function (m, k) { if (mask & (1 << k)) sum += P(m, i); });
+          if (Math.abs(sum - target) < 0.005) found.push(mask);
+        }
+        if (!found.length) return;
+        shared.forEach(function (m, k) {
+          var vals = found.map(function (mk) { return !!(mk & (1 << k)); });
+          if (vals.every(function (v) { return v === vals[0]; })) inc[m.name][i] = vals[0];
+        });
+      });
+      var ms = base.map(function (m) {
+        var pts = m.points.map(function (p, i) { return inc[m.name][i] ? p : null; });
+        return { name: m.name, points: pts, results: [], total: round2(pts.reduce(function (a, p) { return a + (p || 0); }, 0)) };
       });
       ms.sort(function (x, y) { return y.total - x.total; });
-      var adjP = races.map(function (_, i) { var v = t.points[i]; if (v == null) return null; return Math.round((v - ms.reduce(function (a, m) { return a + (m.points[i] || 0); }, 0)) * 100) / 100; });
-      var adjT = Math.round((t.total - ms.reduce(function (a, m) { return a + m.total; }, 0)) * 100) / 100;
+      var adjP = races.map(function (_, i) { var v = t.points[i]; return v == null ? null : round2(v - ms.reduce(function (a, m) { return a + (m.points[i] || 0); }, 0)); });
+      var adjT = round2(t.total - ms.reduce(function (a, m) { return a + m.total; }, 0));
       if (ms.length && (adjT !== 0 || adjP.some(function (v) { return v; }))) ms.push({ name: 'Outros', other: true, points: adjP, results: [], total: adjT });
       return ms;
     };
@@ -760,7 +784,7 @@
         if (ms.length) {
           var cvs = ms.map(function (m) { return colVals(m, true); });
           var ml = function (inner, cls_) { return '<div class="vc-ml' + (cls_ || '') + '">' + inner + '</div>'; };
-          det = '<td class="c1"></td><td class="c2 l">' + ms.map(function (m) { return ml('<span class="vc-mn"' + (m.other ? ' title="Pontos da equipe que não batem com os totais dos pilotos (piloto que trocou de equipe ou não identificado)"' : '') + '>' + esc(m.name) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td>' +
+          det = '<td class="c1"></td><td class="c2 l">' + ms.map(function (m) { return ml('<span class="vc-mn"' + (m.other ? ' title="Pontos da equipe que não aparecem na lista de pilotos (piloto não identificado)"' : '') + '>' + esc(m.name) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td>' +
             vals.map(function (_, j) { return '<td class="vc-dcell">' + cvs.map(function (cv, k) { return ml('<span class="vc-mv' + cv[j].c + '">' + cv[j].t + '</span>', ms[k].other ? ' oth' : ''); }).join('') + '</td>'; }).join('') +
             '<td class="vc-dcell">' + ms.map(function (m) { return ml('<span class="vc-mv vc-total">' + fmtPts(m.total) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td><td></td>';
         }
