@@ -30,6 +30,13 @@
     .vc-app table { table-layout: auto; border-collapse: separate; border-spacing: 0; width: 100%; }
     .vc-app table th, .vc-app table td { border: none !important; }
     .vc-app [hidden] { display: none !important; }
+    /* O tema do Blogger põe maiúsculas/itálico/margem em h1-h3 e cor própria em links dentro do post: aqui mandamos nós. */
+    .vc-app h1.vc-title, .vc-app h2.vc-stitle { text-transform: none !important; font-style: normal !important; text-shadow: none !important; margin: 0 !important; }
+    .vc-app h2.vc-stitle { margin-bottom: 6px !important; }
+    .vc-app .vc-state p { margin: 0 auto; }
+    .vc-app a.vc-panel-link, .vc-app .vc-foot a, .vc-app a.vc-btn.ghost { color: var(--accent-text) !important; }
+    .vc-app a.vc-panel-link:hover, .vc-app a.vc-btn.ghost:hover { color: var(--on-accent) !important; }
+    .vc-app .vc-foot a:hover { color: var(--accent-text) !important; }
     .vc-app, .vc-app * { font-family: 'Oxanium', Arial, Helvetica, sans-serif; }
 
     /* ─── PALETA (acompanha o tema escuro/claro do site) ─── */
