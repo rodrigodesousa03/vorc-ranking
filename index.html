@@ -980,14 +980,14 @@
     };
 
     // Faixas de rating por licença — espelha a fórmula da planilha:
-    // =IFS(B2>=85;"🅲"; B2>=70;"🅳"; B2>=55;"🅿"; B2>=40;"🅶"; B2>=25;"🆂"; TRUE;"🅱")
+    // =IFS(B2>=80;"🅲"; B2>=65;"🅳"; B2>=50;"🅿"; B2>=35;"🅶"; B2>=20;"🆂"; TRUE;"🅱")
     const LIC_THRESHOLDS = [
       { label: 'Bronze',   min: 0  },
-      { label: 'Prata',    min: 25 },
-      { label: 'Ouro',     min: 40 },
-      { label: 'Platina',  min: 55 },
-      { label: 'Diamante', min: 70 },
-      { label: 'Carbono',  min: 85 },
+      { label: 'Prata',    min: 20 },
+      { label: 'Ouro',     min: 35 },
+      { label: 'Platina',  min: 50 },
+      { label: 'Diamante', min: 65 },
+      { label: 'Carbono',  min: 80 },
     ];
 
     function loadConfig() {
