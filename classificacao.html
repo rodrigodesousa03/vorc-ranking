@@ -358,6 +358,25 @@
       .vc-app table.vc-table .c2 { min-width: 140px; max-width: 150px; } .vc-sub.car { display: none; }
       .vc-app table.vc-table td { height: 48px; font-size: 15px; }
     }
+
+    /* Abertura: mesmos movimentos do ranking. anima() liga a classe por instantes, então buscar não repete. */
+    @media (prefers-reduced-motion: no-preference) {
+      .vc-anim .vc-title { animation: vc-wipe .7s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vc-anim .vc-ghost { animation: vc-ghost 1s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vc-anim .vc-meta { animation: vc-fade .6s .2s ease-out backwards; }
+      .vc-anim .vc-sect b, .vc-anim .vc-pname { animation: vc-wipe .6s .15s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vc-anim .vc-pc { animation: vc-rise .6s .15s cubic-bezier(.2,.8,.2,1) backwards; } .vc-anim .vc-pc.p1 { animation-delay: .05s; } .vc-anim .vc-pc.p3 { animation-delay: .25s; }
+      .vc-anim .vc-hl { animation: vc-rise .5s calc(.2s + var(--i, 0) * 50ms) cubic-bezier(.2,.8,.2,1) backwards; }
+      .vc-anim .vc-item, .vc-anim-t .vc-item, .vc-anim .vc-cards > *, .vc-anim-t .vc-cards > *, .vc-anim .vc-table tbody tr, .vc-anim-t .vc-table tbody tr { animation: vc-slide .45s calc(var(--i, 0) * 30ms) cubic-bezier(.2,.8,.2,1) backwards; }
+      .vc-anim .vc-bar i, .vc-anim-t .vc-bar i { transform-origin: left; animation: vc-grow .8s .3s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vc-app tr.is-open + tr > td { animation: vc-fade .3s ease-out; }
+    }
+    @keyframes vc-wipe  { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+    @keyframes vc-rise  { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+    @keyframes vc-slide { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+    @keyframes vc-ghost { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+    @keyframes vc-grow  { from { transform: scaleX(0); } to { transform: none; } }
+    @keyframes vc-fade  { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
 <body>
@@ -536,6 +555,16 @@
         : '';
     }
   }
+  // Animação de abertura: tudo ('vc-anim') ou só a tabela ('vc-anim-t', ao trocar classe, equipes ou ano).
+  var animT = null;
+  function anima(cls) {
+    var app = $('vc-app'); clearTimeout(animT); app.classList.remove('vc-anim', 'vc-anim-t');
+    ['.vc-item', '.vc-hl', '.vc-table tbody tr:not([hidden])', '.vc-cards > *'].forEach(function (s) {
+      app.querySelectorAll(s).forEach(function (e, i) { e.style.setProperty('--i', Math.min(i, 16)); });
+    });
+    void app.offsetWidth; app.classList.add(cls);
+    animT = setTimeout(function () { app.classList.remove(cls); }, 1500);
+  }
   function toTop() { var r = $('vc-app').getBoundingClientRect(); if (r.top < 0) window.scrollTo(0, window.pageYOffset + r.top - 8); }
   function route() {
     var want = wantCid(), info = want && find(want);
@@ -545,7 +574,7 @@
       if (String(state.cid) !== String(want)) { state.cls = wantCls(); state.kind = 'drivers'; state.q = ''; $('vc-q').value = ''; state.data = null; state.open = {}; }
       if (pend && pend.state) { ['cls', 'kind', 'show', 'detail', 'open', 'q'].forEach(function (k) { if (pend.state[k] != null) state[k] = pend.state[k]; }); $('vc-q').value = state.q; }
       load(want);
-    } else { setView('list'); renderList(); }
+    } else { setView('list'); renderList(); anima('vc-anim'); }
     toTop();
   }
 
@@ -633,12 +662,12 @@
       return { label: state.view === 'detail' && c ? splitName(c.name).title : 'a Classificação',
         state: { cls: state.cls, kind: state.kind, show: state.show, detail: state.detail, open: state.open, q: state.q } };
     });
-    $('vc-kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; render(); } });
+    $('vc-kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; render(); anima('vc-anim-t'); } });
     $('vc-dview').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.detail = b.dataset.d; render(); } });
     $('vc-show').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.show = b.dataset.s; render(); } });
-    $('vc-classes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.cls = b.dataset.c; render(); } });
+    $('vc-classes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.cls = b.dataset.c; render(); anima('vc-anim'); } });
     $('vc-q').addEventListener('input', function () { state.q = this.value.trim(); render(); });
-    $('vc-years').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.year = b.dataset.y; $('vc-lq').value = ''; renderList(); } });
+    $('vc-years').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.year = b.dataset.y; $('vc-lq').value = ''; renderList(); anima('vc-anim-t'); } });
     $('vc-lq').addEventListener('input', renderList);
     $('vc-items').addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
@@ -675,7 +704,7 @@
       if (String(state.cid) !== String(cid)) return; // já trocou de campeonato
       state.data = d;
       if (!d.classes.some(function (c) { return c.name === state.cls; })) state.cls = d.classes[0] ? d.classes[0].name : 'Overall';
-      render();
+      render(); anima('vc-anim');
       if (pend) { volta.scroll(pend.y); pend = null; }
     }).catch(function () {
       state.data = null; $('vc-leader').hidden = true;

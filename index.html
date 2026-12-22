@@ -761,7 +761,22 @@
       .vr-podium-card.p3 { animation-delay: .25s; }
       .vr-anim tr { animation: vr-slide .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 20) * 25ms); }
       .vr-hero-ghost, .vr-podium-ghost { animation: vr-ghost 1s cubic-bezier(.2,.8,.2,1) both; }
+      /* Abertura de uma tela: a classe vr-open sai sozinha (abrirTela), então filtrar e ordenar não repetem. */
+      .vr-open .section-title, .modal-overlay.show .modal-title { animation: vr-wipe .6s .1s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vr-open :is(.stat-card, .profile-stat, .champ-card, .titulos-card, .titulo-item, .sidebar-card, .pilot-card, .profile-hero-flag, .profile-hero-badges, .profile-hero-side, .chart-container) {
+        animation: vr-rise .5s calc(.1s + var(--d, 8) * 45ms) cubic-bezier(.2,.8,.2,1) backwards; }
+      .vr-open :is(.titulos-table-wrap, .hist-table-wrap) tbody tr:nth-child(-n+14), .modal-overlay.show tbody tr:nth-child(-n+14) {
+        animation: vr-slide .4s calc(.1s + var(--d, 8) * 30ms) cubic-bezier(.2,.8,.2,1) backwards; }
+      .vr-open :is(.lic-progress-fill, .sim-stat-bar-fill) { transform-origin: left; animation: vr-grow .9s .3s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vr-open :nth-child(1), .modal-overlay tr:nth-child(1) { --d: 0; } .vr-open :nth-child(2), .modal-overlay tr:nth-child(2) { --d: 1; }
+      .vr-open :nth-child(3), .modal-overlay tr:nth-child(3) { --d: 2; } .vr-open :nth-child(4), .modal-overlay tr:nth-child(4) { --d: 3; }
+      .vr-open :nth-child(5), .modal-overlay tr:nth-child(5) { --d: 4; } .vr-open :nth-child(6), .modal-overlay tr:nth-child(6) { --d: 5; }
+      .vr-open :nth-child(7), .modal-overlay tr:nth-child(7) { --d: 6; } .vr-open :nth-child(8), .modal-overlay tr:nth-child(8) { --d: 7; }
+      .modal-overlay.show { animation: vr-fade .2s ease-out; }
+      .modal-overlay.show .modal-box { animation: vr-rise .35s cubic-bezier(.2,.8,.2,1) backwards; }
     }
+    @keyframes vr-grow  { from { transform: scaleX(0); } to { transform: none; } }
+    @keyframes vr-fade  { from { opacity: 0; } to { opacity: 1; } }
     @keyframes vr-wipe  { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } to { clip-path: inset(0 0 0 0); transform: none; } }
     @keyframes vr-rise  { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
     @keyframes vr-slide { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
@@ -1345,6 +1360,19 @@
     ════════════════════════════════════════════ */
     function showView(id) {
       ALL_VIEWS.forEach(v => { document.getElementById(v).style.display = v === id ? '' : 'none'; });
+      abrirTela(document.getElementById(id));
+    }
+    // Liga as animações de abertura e as desliga pouco depois de o conteúdo aparecer.
+    let aberturaTimer = null;
+    function abrirTela(view) {
+      clearInterval(aberturaTimer);
+      document.querySelectorAll('.vr-open').forEach(e => e.classList.remove('vr-open'));
+      view.classList.add('vr-open');
+      let prontas = 0;
+      aberturaTimer = setInterval(() => {
+        prontas = view.querySelector('.view-loading') ? 0 : prontas + 1;
+        if (prontas >= 3) { clearInterval(aberturaTimer); view.classList.remove('vr-open'); }
+      }, 600);
     }
 
     function updateNavActive() {
