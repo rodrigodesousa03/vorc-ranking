@@ -179,6 +179,8 @@ def main():
             "points": bool(ov and any(d["total"] for d in ov["drivers"])),
             "classes": [c["name"] for c in snap["classes"]] if snap else [],
             "leader": ov["drivers"][0]["name"] if ov and ov["drivers"] else None,
+            "leader_pts": ov["drivers"][0]["total"] if ov and ov["drivers"] else None,
+            "podium": [d["name"] for d in ov["drivers"][:3]] if ov else [],
         })
     changed += dump(os.path.join(OUT, "championships.json"), summary)
 
