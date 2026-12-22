@@ -260,6 +260,26 @@
     .vc-app a.vc-panel-link { border-radius: 0; text-transform: uppercase; font-style: italic; letter-spacing: .8px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); border: 0; background: color-mix(in srgb, var(--accent) 18%, transparent); padding: 0 20px; }
     .vc-app .vc-btn { border-radius: 0; text-transform: uppercase; font-style: italic; letter-spacing: .6px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); padding: 0 22px; }
 
+    /* ─── ETAPAS COM VÁRIAS BATERIAS: colunas agrupadas + subtotal ─── */
+    .vc-app table.vc-table th.grp { padding: 9px 10px 7px; border-bottom: 1px solid var(--border-2) !important; color: var(--text); font-style: italic; letter-spacing: 1.5px; min-width: 0; white-space: normal; word-break: keep-all; }
+    .vc-app table.vc-table th.sub { min-width: 52px; padding: 7px 8px; color: var(--muted); border-bottom: 3px solid var(--accent) !important; }
+    .vc-app table.vc-table th.sub.st, .vc-app table.vc-table td.vc-cell.st { color: var(--accent-text); }
+    .vc-app table.vc-table td.vc-cell.st { background: color-mix(in srgb, var(--accent) 9%, var(--card)); font-weight: 800; font-style: italic; }
+    .vc-app table.vc-table tbody tr:hover td.vc-cell.st { background: color-mix(in srgb, var(--accent) 14%, var(--card-2)); }
+    .vc-app table.vc-table th.gs, .vc-app table.vc-table td.gs { border-left: 1px solid var(--border-2) !important; }
+    .vc-gh { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 10px 6px; background: var(--card-2);
+      font: 800 12px/1.2 'Oxanium'; font-style: italic; letter-spacing: 1px; text-transform: uppercase; color: var(--text); }
+    .vc-gh b { font: 800 14px/1 'Oxanium'; color: var(--accent-text); letter-spacing: 0; }
+
+    /* ─── NÚMEROS CENTRALIZADOS nas colunas (horizontal e vertical), mesmo contra o tema do Blogger ─── */
+    .vc-app table.vc-table th, .vc-app table.vc-table td { vertical-align: middle !important; }
+    .vc-app table.vc-table th:not(.l), .vc-app table.vc-table td:not(.l) { text-align: center !important; }
+    .vc-app table.vc-table td.vc-total { position: relative; }
+    .vc-app table.vc-table td.vc-total .vc-bar { position: absolute; left: 50%; bottom: 8px; margin: 0; transform: translateX(-50%); }
+    .vc-gi { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; }
+    .vc-gi small { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; margin: 0; text-align: center; }
+    .vc-gi b { line-height: 1; }
+
     @media (max-width: 720px) {
       /* no celular o que importa é a tabela: cabeçalho e controles ocupam o mínimo possível */
       .vc-head { padding: 12px 14px 10px; } .vc-kicker { display: none; }
@@ -309,7 +329,7 @@
   <!-- 1) LISTA: tela inicial, escolhe o campeonato -->
   <div id="vc-list" hidden>
     <div class="vc-controls">
-      <div class="vc-field"><span class="lbl">Temporada</span><div class="vc-seg" id="vc-years" role="group" aria-label="Temporada"></div></div>
+      <div class="vc-field"><span class="lbl">Ano</span><div class="vc-seg" id="vc-years" role="group" aria-label="Ano"></div></div>
       <div class="vc-field"><label for="vc-lq">Buscar campeonato</label><input type="search" id="vc-lq" placeholder="Nome do campeonato" autocomplete="off" /></div>
     </div>
     <div id="vc-items"></div>
@@ -418,7 +438,7 @@
     var nm = splitName(c.name);
     var meta = (c.ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '') +
       (c.date ? '<span>' + fmtDate(c.date) + '</span>' : '') +
-      '<span>' + (c.races ? plural(c.races, 'etapa', 'etapas') : (c.ongoing ? 'Aguardando a 1ª etapa' : 'Sem etapas')) + '</span>' +
+      '<span>' + (c.races ? (c.stages && c.stages !== c.races ? plural(c.stages, 'etapa', 'etapas') + ' · ' + plural(c.races, 'bateria', 'baterias') : plural(c.stages || c.races, 'etapa', 'etapas')) : (c.ongoing ? 'Aguardando a 1ª etapa' : 'Sem etapas')) + '</span>' +
       (c.drivers ? '<span>' + plural(c.drivers, 'piloto', 'pilotos') + '</span>' : '') +
       (c.classes && c.classes.length > 2 ? '<span>' + (c.classes.length - 1) + ' classes</span>' : '');
     var pod = (c.podium && c.podium.length) ? c.podium : (c.leader ? [c.leader] : []);
@@ -444,12 +464,17 @@
     if (q) {
       var hits = state.list.filter(function (c) { return norm(c.name).indexOf(nq) >= 0; });
       if (!hits.length) { $('vc-items').innerHTML = stateBox('search', 'Nenhum campeonato para “' + q + '”', 'Confira a grafia ou busque só por uma palavra do nome.', btn('clear', 'Limpar busca')); return; }
-      html = '<div class="vc-sect"><b>Resultado da busca</b> ' + n(hits) + ' em todas as temporadas</div><div class="vc-itemlist">' + hits.map(function (c) { return itemHtml(c, q); }).join('') + '</div>';
+      html = '<div class="vc-sect"><b>Resultado da busca</b> ' + n(hits) + ' em todos os anos</div><div class="vc-itemlist">' + hits.map(function (c) { return itemHtml(c, q); }).join('') + '</div>';
     } else {
       var live = state.list.filter(function (c) { return c.ongoing; });
       var rest = state.list.filter(function (c) { return !c.ongoing && year(c) === state.year; });
       if (live.length) html += '<div class="vc-sect"><b>Em andamento</b></div><div class="vc-itemlist live">' + live.map(function (c) { return itemHtml(c); }).join('') + '</div>';
-      html += '<div class="vc-sect"><b>Temporada ' + state.year + '</b> ' + n(rest) + '</div><div class="vc-itemlist">' + rest.map(function (c) { return itemHtml(c); }).join('') + '</div>';
+      var byT = {}, order = [];
+      rest.forEach(function (c) { var t = splitName(c.name).t; if (!(t in byT)) { byT[t] = []; order.push(t); } byT[t].push(c); });
+      order.sort(function (a, b) { return (parseInt(b.slice(1), 10) || -1) - (parseInt(a.slice(1), 10) || -1); }); // T5, T4, … e "sem temporada" por último
+      order.forEach(function (t) {
+        html += '<div class="vc-sect"><b>' + (t ? 'Temporada ' + t.slice(1) : 'Outros campeonatos') + '</b> ' + n(byT[t]) + '</div><div class="vc-itemlist">' + byT[t].map(function (c) { return itemHtml(c); }).join('') + '</div>';
+      });
     }
     $('vc-items').innerHTML = html;
   }
@@ -519,6 +544,21 @@
     });
   }
 
+  /* ---------- etapas × baterias: "Monza R1", "Monza R2" → etapa Monza com 2 baterias ---------- */
+  var STAGE_RE = /^(.*?)[\s_-]+(?:R|Race|Bateria|Heat|Corrida)\s*(\d+)$/i;
+  function groupRaces(races) { // só agrupa corridas vizinhas com o mesmo nome (igual a count_stages no script)
+    var out = [];
+    races.forEach(function (r, i) {
+      var m = STAGE_RE.exec(r), key = m ? m[1].trim() : r, last = out[out.length - 1];
+      if (last && last.key === key) { last.idx.push(i); last.labels.push(m ? 'R' + m[2] : 'R' + last.idx.length); if (last.labels[0] === r || !/^R\d+$/.test(last.labels[0])) last.labels[0] = 'R1'; }
+      else out.push({ key: key, name: key, idx: [i], labels: [m ? 'R' + m[2] : r] });
+    });
+    return out;
+  }
+  function stageSum(r, g) { var t = 0, any = false; g.idx.forEach(function (i) { if (r.points[i] != null) { t += r.points[i]; any = true; } }); return any ? t : null; }
+  function fmtSum(v) { return v == null ? '–' : fmtPts(v); }
+  function stagesText(g, races) { return g.length === races.length ? plural(g.length, 'etapa', 'etapas') : plural(g.length, 'etapa', 'etapas') + ' · ' + plural(races.length, 'bateria', 'baterias'); }
+
   /* ---------- uma célula de etapa (usada na tabela e nos cartões) ---------- */
   function cell(r, i, teams, hasPts, showPts) {
     var res = teams ? null : r.results[i], pt = r.points[i];
@@ -538,7 +578,7 @@
     var ongoing = !!info.ongoing;
     var cls = d.classes.filter(function (c) { return c.name === state.cls; })[0] || d.classes[0];
     var teams = state.kind === 'teams';
-    var rowsAll = cls ? (teams ? cls.teams : cls.drivers) : [], races = cls ? (cls.races || []) : [];
+    var rowsAll = cls ? (teams ? cls.teams : cls.drivers) : [], races = cls ? (cls.races || []) : [], groups = groupRaces(races);
     var hasPts = rowsAll.some(function (r) { return r.total > 0; });
     var chip = ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '<span class="vc-chip">' + FLAG + 'Encerrado</span>';
     $('vc-ghost').textContent = splitName(info.name || d.name).t || year(info) || '';
@@ -555,9 +595,9 @@
     // cabeçalho
     $('vc-meta').innerHTML = chip + '<span><b>' + esc(d.name) + '</b></span>' +
       (ongoing
-        ? '<span>' + (races.length ? 'Parcial após ' + plural(races.length, 'etapa', 'etapas') : 'Aguardando a 1ª etapa') + '</span>' +
-          (races.length ? '<span class="more">Última: ' + esc(races[races.length - 1]) + '</span>' : '')
-        : (d.date ? '<span>' + esc(fmtDate(d.date)) + '</span>' : '') + '<span>' + plural(races.length, 'etapa', 'etapas') + '</span>') +
+        ? '<span>' + (races.length ? 'Parcial após ' + plural(groups.length, 'etapa', 'etapas') : 'Aguardando a 1ª etapa') + '</span>' +
+          (races.length ? '<span class="more">Última: ' + esc(groups[groups.length - 1].name) + '</span>' : '')
+        : (d.date ? '<span>' + esc(fmtDate(d.date)) + '</span>' : '') + '<span>' + stagesText(groups, races) + '</span>') +
       (cls ? '<span class="more">' + plural(cls.drivers.length, 'piloto', 'pilotos') + ' · ' + plural(cls.teams.length, 'equipe', 'equipes') + '</span>' : '');
 
     // sem classificação ainda: campeonato recém-criado ou dados não publicados
@@ -581,7 +621,7 @@
     $('vc-note').innerHTML =
       (ongoing ? '<div class="vc-note live">Classificação parcial — atualizada automaticamente a cada hora enquanto o campeonato acontece.</div>' : '') +
       (hasPts ? '' : '<div class="vc-note">Este campeonato não distribui pontos no sistema de cronometragem — a ordem é a posição de chegada ' +
-        (races.length > 1 ? 'em cada etapa.' : 'na prova.') + '</div>');
+        (races.length > 1 ? 'em cada ' + (groups.length < races.length ? 'bateria.' : 'etapa.') : 'na prova.') + '</div>');
 
     if (!rowsAll.length) { // ex.: aba "Equipes" num campeonato sem equipes
       return $('vc-table').innerHTML = stateBox('warn', teams ? 'Sem equipes neste campeonato' : 'Sem pilotos nesta classe',
@@ -609,12 +649,32 @@
     var leaderTotal = top ? top.total : 0, pct = function (v) { return leaderTotal > 0 ? Math.max(2, Math.round(Math.max(v, 0) / leaderTotal * 100)) : 0; };
 
     // tabela (telas largas)
-    var head = '<th class="c1">Pos</th><th class="c2 l">' + (teams ? 'Equipe' : 'Piloto') + '</th>' +
-      races.map(function (r) { return '<th class="race" title="' + esc(r) + '">' + esc(r) + '</th>'; }).join('') +
-      (hasPts ? '<th>Pontos</th><th>Dif.</th>' : '');
+    var multi = groups.some(function (g) { return g.idx.length > 1; }), showSub = showPts;
+    var th = function (c, t, extra) { return '<th class="' + c + '"' + (extra || '') + '>' + t + '</th>'; };
+    var head, headRows;
+    if (!multi) { // uma bateria por etapa: cabeçalho simples
+      head = th('c1', 'Pos') + th('c2 l', teams ? 'Equipe' : 'Piloto') +
+        races.map(function (r) { return '<th class="race" title="' + esc(r) + '">' + esc(r) + '</th>'; }).join('') + (hasPts ? '<th>Pontos</th><th>Dif.</th>' : '');
+      headRows = '<tr>' + head + '</tr>';
+    } else { // etapas com várias baterias: nome da etapa em cima, R1/R2… embaixo e subtotal (Σ) da etapa
+      var h1 = th('c1', 'Pos', ' rowspan="2"') + th('c2 l', teams ? 'Equipe' : 'Piloto', ' rowspan="2"'), h2 = '';
+      groups.forEach(function (g, gi) {
+        var n = g.idx.length, sub = showSub && n > 1, gs = n > 1 ? ' gs' : '';
+        h1 += '<th class="grp' + gs + '" colspan="' + (n + (sub ? 1 : 0)) + '" title="' + esc(g.name) + '">' + esc(g.name) + '</th>';
+        g.labels.forEach(function (l, k) { h2 += '<th class="sub' + (k === 0 ? gs : '') + '" title="' + esc(races[g.idx[k]]) + '">' + (n > 1 ? esc(l) : '') + '</th>'; });
+        if (sub) h2 += '<th class="sub st">Σ</th>';
+      });
+      if (hasPts) h1 += th('', 'Pontos', ' rowspan="2"') + th('', 'Dif.', ' rowspan="2"');
+      headRows = '<tr>' + h1 + '</tr><tr>' + h2 + '</tr>';
+    }
     var body = rows.map(function (r) {
-      var cells = races.map(function (_, i) { var o = cell(r, i, teams, hasPts, showPts);
-        return '<td class="vc-cell' + o.c + '" title="' + esc(o.title) + '">' + o.t + '</td>'; }).join('');
+      var cells = '';
+      groups.forEach(function (g) {
+        var n = g.idx.length, gs = multi && n > 1 ? ' gs' : '';
+        g.idx.forEach(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
+          cells += '<td class="vc-cell' + o.c + (k === 0 ? gs : '') + '" title="' + esc(races[i] + (o.title ? ': ' + o.title : '')) + '">' + o.t + '</td>'; });
+        if (multi && showSub && n > 1) { var sv = stageSum(r, g); cells += '<td class="vc-cell st' + (sv == null ? ' none' : '') + '" title="Soma das baterias de ' + esc(g.name) + '">' + fmtSum(sv) + '</td>'; }
+      });
       var sub = teams ? r.drivers : r.car, diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
       return '<tr><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
         '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + '</td>' +
@@ -630,17 +690,25 @@
         (hasPts ? '<span class="vc-cright"><b>' + fmtPts(r.total) + '</b><small>' + diff + '</small></span>' : '') +
         (expandable ? '<span class="vc-chev"></span>' : '') + (hasPts && leaderTotal > 0 ? '<span class="vc-cbar"><i style="width:' + pct(r.total) + '%"></i></span>' : '');
       if (!expandable) return '<div class="vc-card"><div class="vc-csum">' + summary + '</div></div>';
-      var grid = races.map(function (name, i) { var o = cell(r, i, teams, hasPts, showPts);
-        return '<div class="vc-gi"><small>' + esc(name) + '</small><b class="vc-cell' + o.c + '">' + o.t + '</b></div>'; }).join('');
+      var filler = function (n) { var f = ''; for (var k = (3 - n % 3) % 3; k > 0; k--) f += '<div class="vc-gi"></div>'; return f; };
+      var grid = groups.map(function (g) {
+        var n = g.idx.length, out = '';
+        if (multi) { // com baterias no campeonato: cada etapa ganha um título (e a soma, se tiver mais de uma bateria)
+          var sv = stageSum(r, g);
+          out += '<div class="vc-gh"><span>' + esc(g.name) + '</span>' + (showSub && n > 1 ? '<b>' + (sv == null ? '–' : fmtPts(sv) + ' pts') + '</b>' : '') + '</div>';
+        }
+        g.idx.forEach(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
+          out += '<div class="vc-gi"><small>' + esc(multi ? (n > 1 ? g.labels[k] : 'R1') : g.name) + '</small><b class="vc-cell' + o.c + '">' + o.t + '</b></div>'; });
+        return out + (multi ? filler(n) : ''); }).join('') + (multi ? '' : filler(races.length));
       return '<details class="vc-card"><summary class="vc-csum">' + summary + '</summary><div class="vc-cgrid">' + grid + '</div></details>';
     }).join('');
 
-    $('vc-table').innerHTML = '<div class="vc-tablewrap"><table class="vc-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+    $('vc-table').innerHTML = '<div class="vc-tablewrap"><table class="vc-table"><thead>' + headRows + '</thead><tbody>' + body + '</tbody></table></div>' +
       '<div class="vc-cards">' + cards + '</div>';
 
     $('vc-legend').innerHTML = (q ? '<span>' + rows.length + ' de ' + rowsAll.length + '</span>' : '') +
       (teams ? '' : '<span><span class="w">Dourado</span> = vitória na etapa</span>') +
-      (showPts ? '<span>Dif. = pontos atrás do líder</span>' : '') + '<span>“–” = não participou</span>';
+      (showPts ? '<span>Dif. = pontos atrás do líder</span>' : '') + (multi && showSub ? '<span><b style="color:var(--accent-text)">Σ</b> = soma das baterias da etapa</span>' : '') + '<span>“–” = não participou</span>';
   }
 
   init();

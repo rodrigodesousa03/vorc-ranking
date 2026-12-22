@@ -89,6 +89,22 @@ def num(x):
         return None
 
 
+STAGE_RE = re.compile(r"^(.*?)[\s_-]+(?:R|Race|Bateria|Heat|Corrida)\s*(\d+)$", re.I)
+
+
+def count_stages(races):
+    """Etapas = corridas agrupadas pelo nome ("Monza R1", "Monza R2" → 1 etapa com 2 baterias).
+    Mesma regra do classificacao.html (groupRaces): só agrupa corridas vizinhas."""
+    n, prev = 0, None
+    for r in races:
+        m = STAGE_RE.match(r)
+        key = m.group(1).strip() if m else r  # sem sufixo Rn: nomes iguais em sequência ("CHU","CHU") = baterias da mesma etapa
+        if key != prev:
+            n += 1
+        prev = key
+    return n
+
+
 def slim(cid, meta, raw):
     """Reduz o export do r2la ao que o site usa (sem 'Driver Stats', que é grande)."""
     classes = []
@@ -175,6 +191,7 @@ def main():
             "cid": meta["cid"], "name": meta["name"], "date": meta["date"], "ongoing": meta["ongoing"],
             "ok": bool(snap and snap["classes"]),
             "races": len(ov["races"]) if ov else 0,
+            "stages": count_stages(ov["races"]) if ov else 0,
             "drivers": len(ov["drivers"]) if ov else 0,
             "points": bool(ov and any(d["total"] for d in ov["drivers"])),
             "classes": [c["name"] for c in snap["classes"]] if snap else [],
