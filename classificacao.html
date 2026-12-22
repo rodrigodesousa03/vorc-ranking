@@ -296,6 +296,18 @@
     .vc-dwrap small { font: 600 10px/1 'Oxanium'; letter-spacing: .5px; color: var(--muted); }
     .vc-dwrap b { font: 700 15px/1 'Oxanium'; color: var(--text); } .vc-dwrap b.w { color: var(--gold); font-weight: 800; } .vc-dwrap b.none { color: var(--dim); font-weight: 400; } .vc-dwrap b.neg { color: var(--red); }
 
+    /* linhas de detalhe da equipe: um piloto por linha, alinhado com as colunas */
+    .vc-ml { height: 28px; display: flex; align-items: center; justify-content: center; }
+    .vc-app table.vc-table td.c2 .vc-ml { justify-content: flex-start; }
+    .vc-mn { font: 600 14px/1 'Oxanium'; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vc-mv { font: 700 15px/1 'Oxanium'; color: var(--text); } .vc-mv.none { color: var(--dim); font-weight: 400; } .vc-mv.vc-total { color: var(--accent-text); font-weight: 800; font-style: italic; }
+    .vc-ml.oth .vc-mn, .vc-ml.oth .vc-mv { color: var(--muted); font-style: italic; font-weight: 500; }
+    .vc-app table.vc-table tr.vc-det.team td { padding: 8px 8px 12px; vertical-align: top !important; }
+
+    .vc-cmem { border-top: 1px solid var(--border); } .vc-cmem .vc-gh { grid-column: auto; }
+    .vc-cm { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border); font: 600 14px/1.2 'Oxanium'; color: var(--text); }
+    .vc-cm b { font: 800 16px/1 'Oxanium'; font-style: italic; color: var(--accent-text); } .vc-cm.oth { color: var(--muted); font-style: italic; } .vc-cm.oth b { color: var(--muted); }
+
     @media (max-width: 720px) {
       /* no celular o que importa é a tabela: cabeçalho e controles ocupam o mínimo possível */
       .vc-head { padding: 12px 14px 10px; } .vc-kicker { display: none; }
@@ -710,27 +722,62 @@
       if (hasPts) h1 += th('', 'Pontos', ' rowspan="2"') + th('', 'Dif.', ' rowspan="2"');
       headRows = '<tr>' + h1 + '</tr><tr>' + h2 + '</tr>';
     }
-    var body = rows.map(function (r) {
-      var cells = '', det = '';
-      if (collapse) groups.forEach(function (g) {
+    // valores de cada coluna de etapa, na ordem do cabeçalho (serve à linha principal e às linhas de detalhe)
+    var colVals = function (r, tm) {
+      var out = [];
+      groups.forEach(function (g) {
         var n = g.idx.length;
-        if (n > 1) { var sv = stageSum(r, g); cells += '<td class="vc-cell sum' + (sv == null ? ' none' : '') + '" title="Soma das ' + n + ' baterias de ' + esc(g.name) + '">' + fmtSum(sv) + '</td>'; }
-        else { var o1 = cell(r, g.idx[0], teams, hasPts, showPts); cells += '<td class="vc-cell' + o1.c + '" title="' + esc(g.name + (o1.title ? ': ' + o1.title : '')) + '">' + o1.t + '</td>'; }
-        det += '<td class="vc-dcell">' + (n > 1 ? '<div class="vc-dwrap">' + g.idx.map(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
-          return '<span title="' + esc(races[i]) + '"><small>' + esc(g.labels[k]) + '</small><b class="' + o.c.trim() + '">' + o.t + '</b></span>'; }).join('') + '</div>' : '') + '</td>';
+        if (collapse) {
+          if (n > 1) { var sv = stageSum(r, g); out.push({ t: fmtSum(sv), c: ' sum' + (sv == null ? ' none' : ''), title: 'Soma das ' + n + ' baterias de ' + g.name }); }
+          else { var o1 = cell(r, g.idx[0], tm, hasPts, showPts); out.push({ t: o1.t, c: o1.c, title: g.name + (o1.title ? ': ' + o1.title : '') }); }
+        } else {
+          var gs = multi && n > 1 ? ' gs' : '';
+          g.idx.forEach(function (i, k) { var o = cell(r, i, tm, hasPts, showPts); out.push({ t: o.t, c: o.c + (k === 0 ? gs : ''), title: races[i] + (o.title ? ': ' + o.title : '') }); });
+          if (multi && showSub && n > 1) { var sv2 = stageSum(r, g); out.push({ t: fmtSum(sv2), c: ' st' + (sv2 == null ? ' none' : ''), title: 'Soma das baterias de ' + g.name }); }
+        }
       });
-      else groups.forEach(function (g) {
-        var n = g.idx.length, gs = multi && n > 1 ? ' gs' : '';
-        g.idx.forEach(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
-          cells += '<td class="vc-cell' + o.c + (k === 0 ? gs : '') + '" title="' + esc(races[i] + (o.title ? ': ' + o.title : '')) + '">' + o.t + '</td>'; });
-        if (multi && showSub && n > 1) { var sv = stageSum(r, g); cells += '<td class="vc-cell st' + (sv == null ? ' none' : '') + '" title="Soma das baterias de ' + esc(g.name) + '">' + fmtSum(sv) + '</td>'; }
+      return out;
+    };
+    // equipe → pilotos que fizeram a soma (nomes da tabela de equipes casados com a classificação de pilotos) + "Outros" quando não fecha
+    var membersOf = function (t) {
+      var seen = {}, ms = [];
+      (t.drivers || '').split(',').forEach(function (tok) {
+        tok = tok.trim(); var m = (cls.drivers || []).filter(function (d) { return d.name === tok; })[0];
+        if (m && !seen[m.name]) { seen[m.name] = 1; ms.push(m); }
       });
+      ms.sort(function (x, y) { return y.total - x.total; });
+      var adjP = races.map(function (_, i) { var v = t.points[i]; if (v == null) return null; return Math.round((v - ms.reduce(function (a, m) { return a + (m.points[i] || 0); }, 0)) * 100) / 100; });
+      var adjT = Math.round((t.total - ms.reduce(function (a, m) { return a + m.total; }, 0)) * 100) / 100;
+      if (ms.length && (adjT !== 0 || adjP.some(function (v) { return v; }))) ms.push({ name: 'Outros', other: true, points: adjP, results: [], total: adjT });
+      return ms;
+    };
+    var teamDetail = teams && hasPts;
+    var body = rows.map(function (r) {
+      var vals = colVals(r, teams), det = '', ms = [];
+      var cells = vals.map(function (v) { return '<td class="vc-cell' + v.c + '" title="' + esc(v.title) + '">' + v.t + '</td>'; }).join('');
+      if (teamDetail) {
+        ms = membersOf(r);
+        if (ms.length) {
+          var cvs = ms.map(function (m) { return colVals(m, true); });
+          var ml = function (inner, cls_) { return '<div class="vc-ml' + (cls_ || '') + '">' + inner + '</div>'; };
+          det = '<td class="c1"></td><td class="c2 l">' + ms.map(function (m) { return ml('<span class="vc-mn"' + (m.other ? ' title="Pontos da equipe que não batem com os totais dos pilotos (piloto que trocou de equipe ou não identificado)"' : '') + '>' + esc(m.name) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td>' +
+            vals.map(function (_, j) { return '<td class="vc-dcell">' + cvs.map(function (cv, k) { return ml('<span class="vc-mv' + cv[j].c + '">' + cv[j].t + '</span>', ms[k].other ? ' oth' : ''); }).join('') + '</td>'; }).join('') +
+            '<td class="vc-dcell">' + ms.map(function (m) { return ml('<span class="vc-mv vc-total">' + fmtPts(m.total) + '</span>', m.other ? ' oth' : ''); }).join('') + '</td><td></td>';
+        }
+      } else if (collapse) {
+        det = '<td class="c1"></td><td class="c2 l"><span class="vc-dlabel">Baterias</span></td>' + groups.map(function (g) {
+          var n = g.idx.length;
+          return '<td class="vc-dcell">' + (n > 1 ? '<div class="vc-dwrap">' + g.idx.map(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
+            return '<span title="' + esc(races[i]) + '"><small>' + esc(g.labels[k]) + '</small><b class="' + o.c.trim() + '">' + o.t + '</b></span>'; }).join('') + '</div>' : '') + '</td>';
+        }).join('') + (hasPts ? '<td></td><td></td>' : '');
+      }
+      var expandable = !!det;
       var sub = subOf(r, teams, rule), diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
-      var key = state.cls + '|' + state.kind + '|' + r.name, isOpen = collapse && !!state.open[key];
-      return '<tr' + (collapse ? ' class="vc-row' + (isOpen ? ' is-open' : '') + '" data-k="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + isOpen + '" title="Clique para ver as baterias"' : '') + '><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
-        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + (collapse ? '<span class="vc-rchev"></span>' : '') + '</td>' +
+      var key = state.cls + '|' + state.kind + '|' + r.name, isOpen = expandable && !!state.open[key];
+      return '<tr' + (expandable ? ' class="vc-row' + (isOpen ? ' is-open' : '') + '" data-k="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + isOpen + '" title="' + (teams ? 'Clique para ver os pontos de cada piloto' : 'Clique para ver as baterias') + '"' : '') + '><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
+        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + (expandable ? '<span class="vc-rchev"></span>' : '') + '</td>' +
         cells + (hasPts ? '<td class="vc-total">' + fmtPts(r.total) + '<span class="vc-bar"><i style="width:' + pct(r.total) + '%"></i></span></td><td class="vc-gap">' + diff + '</td>' : '') + '</tr>' +
-        (collapse ? '<tr class="vc-det"' + (isOpen ? '' : ' hidden') + '><td class="c1"></td><td class="c2 l"><span class="vc-dlabel">Baterias</span></td>' + det + (hasPts ? '<td></td><td></td>' : '') + '</tr>' : '');
+        (expandable ? '<tr class="vc-det' + (teams ? ' team' : '') + '"' + (isOpen ? '' : ' hidden') + '>' + det + '</tr>' : '');
     }).join('');
 
     // cartões (celular): posição, nome e pontos de relance; toque para ver as etapas
@@ -752,7 +799,13 @@
         g.idx.forEach(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
           out += '<div class="vc-gi"><small>' + esc(multi ? (n > 1 ? g.labels[k] : 'R1') : g.name) + '</small><b class="vc-cell' + o.c + '">' + o.t + '</b></div>'; });
         return out + (multi ? filler(n) : ''); }).join('') + (multi ? '' : filler(races.length));
-      return '<details class="vc-card"><summary class="vc-csum">' + summary + '</summary><div class="vc-cgrid">' + grid + '</div></details>';
+      var mem = '';
+      if (teams && hasPts) { // equipe: de onde vieram os pontos (total de cada piloto)
+        var msc = membersOf(r);
+        if (msc.length) mem = '<div class="vc-cmem"><div class="vc-gh"><span>Pilotos</span><b>Pontos</b></div>' + msc.map(function (m) {
+          return '<div class="vc-cm' + (m.other ? ' oth' : '') + '"><span>' + esc(m.name) + '</span><b>' + fmtPts(m.total) + '</b></div>'; }).join('') + '</div>';
+      }
+      return '<details class="vc-card"><summary class="vc-csum">' + summary + '</summary><div class="vc-cgrid">' + grid + '</div>' + mem + '</details>';
     }).join('');
 
     $('vc-table').innerHTML = '<div class="vc-tablewrap"><table class="vc-table"><thead>' + headRows + '</thead><tbody>' + body + '</tbody></table></div>' +
@@ -760,7 +813,7 @@
 
     $('vc-legend').innerHTML = (q ? '<span>' + rows.length + ' de ' + rowsAll.length + '</span>' : '') +
       (teams ? '' : '<span><span class="w">Dourado</span> = vitória na etapa</span>') +
-      (showPts ? '<span>Dif. = pontos atrás do líder</span>' : '') + (collapse ? '<span>Pontos somados por etapa — clique no piloto para ver as baterias</span>' : (multi && showSub ? '<span><b style="color:var(--accent-text)">Σ</b> = soma das baterias da etapa</span>' : '')) + '<span>“–” = não participou</span>';
+      (showPts ? '<span>Dif. = pontos atrás do líder</span>' : '') + (teamDetail ? '<span>Clique na equipe para ver quanto cada piloto pontuou</span>' : '') + (collapse && !teams ? '<span>Pontos somados por etapa — clique no piloto para ver as baterias</span>' : (multi && showSub && !collapse ? '<span><b style="color:var(--accent-text)">Σ</b> = soma das baterias da etapa</span>' : '')) + '<span>“–” = não participou</span>';
   }
 
   init();

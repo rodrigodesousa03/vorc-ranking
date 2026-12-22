@@ -112,6 +112,45 @@ def abbrev(full):
     return f"{parts[0][0]}. {parts[-1]}" if len(parts) > 1 else full
 
 
+def is_sc(s):
+    """"SafetyCar", "Safety Car", "Clio Cup 2013 Safetycar"… (o safety car não é competidor)."""
+    return "safetycar" in re.sub(r"[\s_-]+", "", str(s or "").lower())
+
+
+def drop_safety(cls):
+    """Tira o safety car dos resultados: pilotos chamados "Safety Car" ou que só usaram carro de safety car,
+    e equipes que só tinham esses pilotos. Quem alternou carro normal e safety car fica (só o texto do carro
+    perde a parte do safety car). Renumera as posições."""
+    gone, keep = set(), []
+    for d in cls["drivers"]:
+        parts = [x.strip() for x in str(d.get("car") or "").split(",") if x.strip()]
+        if is_sc(d["name"]) or (parts and all(is_sc(x) for x in parts)):
+            gone.add(d["name"])
+            continue
+        d["car"] = ", ".join(x for x in parts if not is_sc(x))
+        if is_sc(d.get("team")):  # piloto real que aparecia numa equipe chamada "Safety Car"
+            d.pop("team")
+        keep.append(d)
+    for i, d in enumerate(keep, 1):
+        d["pos"] = i
+    cls["drivers"] = keep
+    kept_abbr = {abbrev(d["name"]) for d in keep}
+    gone_tokens = gone | {abbrev(n) for n in gone if abbrev(n) not in kept_abbr}
+    teams = []
+    for t in cls["teams"]:
+        if is_sc(t["name"]):
+            continue
+        toks = [x.strip() for x in (t["drivers"] or "").split(",") if x.strip()]
+        left = [x for x in toks if not is_sc(x) and x not in gone_tokens]
+        if toks and not left:
+            continue
+        t["drivers"] = ", ".join(left)
+        teams.append(t)
+    for i, t in enumerate(teams, 1):
+        t["pos"] = i
+    cls["teams"] = teams
+
+
 def add_teams(cls):
     """O r2la só liga piloto↔equipe pelos nomes abreviados da tabela de equipes. Cruza com os nomes
     completos para gravar `team` em cada piloto e trocar as abreviações por nomes completos.
@@ -138,6 +177,8 @@ def slim(cid, meta, raw):
         if not key.startswith("Class "):
             continue
         name = key[len("Class "):]
+        if is_sc(name):  # classe só do safety car
+            continue
         ds, ts = val.get("Driver Standings") or {}, val.get("Team Standings") or {}
         drivers = []
         for pos, d in sorted((ds.get("drivers") or {}).items(), key=lambda kv: int(kv[0])):
@@ -157,6 +198,7 @@ def slim(cid, meta, raw):
                 "total": num(t.get("points_sum")) or 0,
             })
         cls = {"name": name, "races": ds.get("races") or ts.get("races") or [], "drivers": drivers, "teams": teams}
+        drop_safety(cls)
         add_teams(cls)
         classes.append(cls)
     # "Overall" sempre primeiro
