@@ -1509,7 +1509,6 @@
         byPilot.get(nome).push(d);
       });
 
-      const finalRatings  = new Map(); // nome -> rating final (fim da última temporada)
       const seasonByPilot = new Map(); // nome -> Map(temporada -> { ratingInicio, ratingFim, avgDelta, campeonatos })
 
       byPilot.forEach((rows, nome) => {
@@ -1540,11 +1539,10 @@
           current = ratingFim;
         });
 
-        finalRatings.set(nome, current);
         seasonByPilot.set(nome, seasons);
       });
 
-      return { finalRatings, seasonByPilot };
+      return seasonByPilot;
     }
 
     // Δ de rating e transição de licença na última temporada disputada por
@@ -1602,12 +1600,12 @@
         dataCache.pilotos = pilotosRows;
         dataCache.historico = historicoRows;
 
-        const { finalRatings, seasonByPilot } = computeSeasonAverages(dataCache.historico);
+        const seasonByPilot = computeSeasonAverages(dataCache.historico);
         dataCache.seasonByPilot = seasonByPilot;
         dataCache.trends = computeTrends(seasonByPilot);
+        // O rating oficial é a coluna B ("Rating") da aba de pilotos. A coluna D ("R.Novo") é só o
+        // valor calculado, que a organização copia para a B — por isso não recalculamos aqui.
         dataCache.pilotos.forEach(d => {
-          const nome = (d['Piloto'] || '').trim();
-          if (finalRatings.has(nome)) d['Rating'] = finalRatings.get(nome);
           d['Rating'] = Math.round(parseFloat(d['Rating']) || 0);
         });
 
