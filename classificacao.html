@@ -280,6 +280,22 @@
     .vc-gi small { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; margin: 0; text-align: center; }
     .vc-gi b { line-height: 1; }
 
+    /* ─── BATERIAS SOMADAS POR ETAPA: clique na linha para abrir ─── */
+    .vc-app table.vc-table th small.nb { display: block; margin-top: 4px; font: 600 10px/1 'Oxanium'; letter-spacing: .5px; text-transform: none; color: var(--dim); }
+    .vc-app table.vc-table td.vc-cell.sum { font-weight: 800; }
+    .vc-app table.vc-table tr.vc-row { cursor: pointer; }
+    .vc-app table.vc-table tr.vc-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .vc-app table.vc-table td.c2 { position: sticky; } .vc-app table.vc-table tr.vc-row td.c2 { padding-right: 30px; }
+    .vc-rchev { position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s, border-color .15s; }
+    tr.vc-row:hover .vc-rchev { border-color: var(--accent); } tr.vc-row.is-open .vc-rchev { transform: rotate(-135deg); margin-top: -2px; border-color: var(--accent); }
+    .vc-app table.vc-table tr.vc-row.is-open td { background: var(--card-2); border-bottom-color: transparent !important; }
+    .vc-app table.vc-table tr.vc-det td { height: auto; padding: 6px 8px 14px; background: var(--card-2); }
+    .vc-dlabel { display: block; font: 700 11px/1 'Oxanium'; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent-text); }
+    .vc-dwrap { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 10px; }
+    .vc-dwrap span { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 30px; }
+    .vc-dwrap small { font: 600 10px/1 'Oxanium'; letter-spacing: .5px; color: var(--muted); }
+    .vc-dwrap b { font: 700 15px/1 'Oxanium'; color: var(--text); } .vc-dwrap b.w { color: var(--gold); font-weight: 800; } .vc-dwrap b.none { color: var(--dim); font-weight: 400; } .vc-dwrap b.neg { color: var(--red); }
+
     @media (max-width: 720px) {
       /* no celular o que importa é a tabela: cabeçalho e controles ocupam o mínimo possível */
       .vc-head { padding: 12px 14px 10px; } .vc-kicker { display: none; }
@@ -344,6 +360,8 @@
       <div class="vc-seg" id="vc-kind" role="group" aria-label="Ver"><button class="is-active" data-k="drivers">Pilotos</button><button data-k="teams">Equipes</button></div></div>
     <div class="vc-field" id="vc-showfield" hidden><span class="lbl">Nas etapas</span>
       <div class="vc-seg" id="vc-show" role="group" aria-label="Valor mostrado nas etapas"><button class="is-active" data-s="points">Pontos</button><button data-s="pos">Chegada</button></div></div>
+    <div class="vc-field" id="vc-dfield" hidden><span class="lbl">Baterias</span>
+      <div class="vc-seg" id="vc-dview" role="group" aria-label="Como mostrar as baterias"><button class="is-active" data-d="stage">Por etapa</button><button data-d="heat">Por bateria</button></div></div>
     <div class="vc-field"><label for="vc-q">Buscar</label><input type="search" id="vc-q" placeholder="Piloto, equipe ou carro" autocomplete="off" /></div>
   </div>
 
@@ -364,7 +382,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var norm = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
-  var state = { list: [], view: '', year: '', cid: null, data: null, cls: 'Overall', kind: 'drivers', show: 'points', q: '' };
+  var state = { list: [], view: '', year: '', cid: null, data: null, cls: 'Overall', kind: 'drivers', show: 'points', detail: 'stage', open: {}, q: '' };
   var cache = {};
 
   function getJSON(path) {
@@ -423,7 +441,7 @@
     if (info) {
       if (state.view === 'detail' && String(state.cid) === String(want)) return;
       setView('detail');
-      if (String(state.cid) !== String(want)) { state.cls = 'Overall'; state.kind = 'drivers'; state.q = ''; $('vc-q').value = ''; state.data = null; }
+      if (String(state.cid) !== String(want)) { state.cls = 'Overall'; state.kind = 'drivers'; state.q = ''; $('vc-q').value = ''; state.data = null; state.open = {}; }
       load(want);
     } else { setView('list'); renderList(); }
     toTop();
@@ -502,6 +520,7 @@
 
   function init() {
     $('vc-kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; render(); } });
+    $('vc-dview').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.detail = b.dataset.d; render(); } });
     $('vc-show').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.show = b.dataset.s; render(); } });
     $('vc-classes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.cls = b.dataset.c; render(); } });
     $('vc-q').addEventListener('input', function () { state.q = this.value.trim(); render(); });
@@ -519,7 +538,13 @@
     });
     window.addEventListener('hashchange', function () { if (state.list.length) route(); });
     window.addEventListener('popstate', function () { if (state.list.length) route(); });
+    function toggleRow(tr) {
+      var det = tr.nextElementSibling, open = det.hidden; det.hidden = !open; tr.classList.toggle('is-open', open);
+      tr.setAttribute('aria-expanded', String(open)); state.open[tr.dataset.k] = open;
+    }
+    $('vc-table').addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr.vc-row'); if (tr && tr === e.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleRow(tr); } });
     $('vc-table').addEventListener('click', function (e) {
+      var tr = e.target.closest('tr.vc-row'); if (tr) return toggleRow(tr);
       var b = e.target.closest('[data-act]'); if (!b) return;
       if (b.dataset.act === 'retry') { state.list.length && state.cid ? load(state.cid) : boot(); }
       if (b.dataset.act === 'clear') { state.q = ''; $('vc-q').value = ''; render(); }
@@ -589,6 +614,8 @@
       return '<button data-c="' + esc(c.name) + '"' + (c.name === state.cls ? ' class="is-active"' : '') + '>' + esc(clsLabel(c.name)) + '</button>';
     }).join('');
     $('vc-showfield').hidden = !(hasPts && !teams);
+    $('vc-dfield').hidden = !(groups.some(function (g) { return g.idx.length > 1; }) && hasPts && (teams || state.show === 'points'));
+    [].forEach.call($('vc-dview').children, function (b) { b.classList.toggle('is-active', b.dataset.d === state.detail); });
     [].forEach.call($('vc-kind').children, function (b) { b.classList.toggle('is-active', b.dataset.k === state.kind); });
     [].forEach.call($('vc-show').children, function (b) { b.classList.toggle('is-active', b.dataset.s === state.show); });
 
@@ -650,11 +677,13 @@
 
     // tabela (telas largas)
     var multi = groups.some(function (g) { return g.idx.length > 1; }), showSub = showPts;
+    var collapse = multi && showPts && state.detail !== 'heat'; // soma por etapa; baterias ao clicar na linha
     var th = function (c, t, extra) { return '<th class="' + c + '"' + (extra || '') + '>' + t + '</th>'; };
     var head, headRows;
-    if (!multi) { // uma bateria por etapa: cabeçalho simples
+    if (!multi || collapse) { // uma coluna por etapa (nomes das corridas, ou das etapas quando as baterias estão somadas)
       head = th('c1', 'Pos') + th('c2 l', teams ? 'Equipe' : 'Piloto') +
-        races.map(function (r) { return '<th class="race" title="' + esc(r) + '">' + esc(r) + '</th>'; }).join('') + (hasPts ? '<th>Pontos</th><th>Dif.</th>' : '');
+        (collapse ? groups.map(function (g) { return '<th class="race" title="' + esc(g.name) + '">' + esc(g.name) + (g.idx.length > 1 ? '<small class="nb">' + g.idx.length + ' baterias</small>' : '') + '</th>'; })
+                  : races.map(function (r) { return '<th class="race" title="' + esc(r) + '">' + esc(r) + '</th>'; })).join('') + (hasPts ? '<th>Pontos</th><th>Dif.</th>' : '');
       headRows = '<tr>' + head + '</tr>';
     } else { // etapas com várias baterias: nome da etapa em cima, R1/R2… embaixo e subtotal (Σ) da etapa
       var h1 = th('c1', 'Pos', ' rowspan="2"') + th('c2 l', teams ? 'Equipe' : 'Piloto', ' rowspan="2"'), h2 = '';
@@ -668,17 +697,26 @@
       headRows = '<tr>' + h1 + '</tr><tr>' + h2 + '</tr>';
     }
     var body = rows.map(function (r) {
-      var cells = '';
-      groups.forEach(function (g) {
+      var cells = '', det = '';
+      if (collapse) groups.forEach(function (g) {
+        var n = g.idx.length;
+        if (n > 1) { var sv = stageSum(r, g); cells += '<td class="vc-cell sum' + (sv == null ? ' none' : '') + '" title="Soma das ' + n + ' baterias de ' + esc(g.name) + '">' + fmtSum(sv) + '</td>'; }
+        else { var o1 = cell(r, g.idx[0], teams, hasPts, showPts); cells += '<td class="vc-cell' + o1.c + '" title="' + esc(g.name + (o1.title ? ': ' + o1.title : '')) + '">' + o1.t + '</td>'; }
+        det += '<td class="vc-dcell">' + (n > 1 ? '<div class="vc-dwrap">' + g.idx.map(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
+          return '<span title="' + esc(races[i]) + '"><small>' + esc(g.labels[k]) + '</small><b class="' + o.c.trim() + '">' + o.t + '</b></span>'; }).join('') + '</div>' : '') + '</td>';
+      });
+      else groups.forEach(function (g) {
         var n = g.idx.length, gs = multi && n > 1 ? ' gs' : '';
         g.idx.forEach(function (i, k) { var o = cell(r, i, teams, hasPts, showPts);
           cells += '<td class="vc-cell' + o.c + (k === 0 ? gs : '') + '" title="' + esc(races[i] + (o.title ? ': ' + o.title : '')) + '">' + o.t + '</td>'; });
         if (multi && showSub && n > 1) { var sv = stageSum(r, g); cells += '<td class="vc-cell st' + (sv == null ? ' none' : '') + '" title="Soma das baterias de ' + esc(g.name) + '">' + fmtSum(sv) + '</td>'; }
       });
       var sub = teams ? r.drivers : r.car, diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
-      return '<tr><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
-        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + '</td>' +
-        cells + (hasPts ? '<td class="vc-total">' + fmtPts(r.total) + '<span class="vc-bar"><i style="width:' + pct(r.total) + '%"></i></span></td><td class="vc-gap">' + diff + '</td>' : '') + '</tr>';
+      var key = state.cls + '|' + state.kind + '|' + r.name, isOpen = collapse && !!state.open[key];
+      return '<tr' + (collapse ? ' class="vc-row' + (isOpen ? ' is-open' : '') + '" data-k="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + isOpen + '" title="Clique para ver as baterias"' : '') + '><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
+        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + (collapse ? '<span class="vc-rchev"></span>' : '') + '</td>' +
+        cells + (hasPts ? '<td class="vc-total">' + fmtPts(r.total) + '<span class="vc-bar"><i style="width:' + pct(r.total) + '%"></i></span></td><td class="vc-gap">' + diff + '</td>' : '') + '</tr>' +
+        (collapse ? '<tr class="vc-det"' + (isOpen ? '' : ' hidden') + '><td class="c1"></td><td class="c2 l"><span class="vc-dlabel">Baterias</span></td>' + det + (hasPts ? '<td></td><td></td>' : '') + '</tr>' : '');
     }).join('');
 
     // cartões (celular): posição, nome e pontos de relance; toque para ver as etapas
@@ -708,7 +746,7 @@
 
     $('vc-legend').innerHTML = (q ? '<span>' + rows.length + ' de ' + rowsAll.length + '</span>' : '') +
       (teams ? '' : '<span><span class="w">Dourado</span> = vitória na etapa</span>') +
-      (showPts ? '<span>Dif. = pontos atrás do líder</span>' : '') + (multi && showSub ? '<span><b style="color:var(--accent-text)">Σ</b> = soma das baterias da etapa</span>' : '') + '<span>“–” = não participou</span>';
+      (showPts ? '<span>Dif. = pontos atrás do líder</span>' : '') + (collapse ? '<span>Pontos somados por etapa — clique no piloto para ver as baterias</span>' : (multi && showSub ? '<span><b style="color:var(--accent-text)">Σ</b> = soma das baterias da etapa</span>' : '')) + '<span>“–” = não participou</span>';
   }
 
   init();
