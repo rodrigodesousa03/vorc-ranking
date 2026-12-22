@@ -170,8 +170,44 @@ def add_teams(cls):
         t["drivers"] = ", ".join(full)
 
 
+def event_stats(raw):
+    """Evento = campeonato de uma corrida só. Nesse caso o 'Driver Stats' do r2la descreve a própria prova.
+    Retorna {posição na classificação: (nome abreviado, dados)}. O tempo total do r2la fica de fora: ele
+    não conta as voltas inválidas, então não serve para comparar pilotos."""
+    out = {}
+    for pos, s in (raw.get("Driver Stats") or {}).items():
+        val = lambda k: (s.get(k) or [0, "", 0])[2]
+        grid = s.get("stlist") or []
+        d = {"grid": num(grid[0]) if grid else None, "laps": num(val("tripl")) or 0, "km": num(val("tripkm")) or 0,
+             "led": num(val("lled")) or 0}
+        for k, v in (("pole", val("poles")), ("fl", val("flaps")), ("dnf", val("dnf")), ("dns", s.get("dns"))):
+            if v:
+                d[k] = 1
+        if d.get("dns"):
+            d["grid"] = None
+        out[num(pos)] = (s.get("name", ""), d)
+    return out
+
+
+def add_event_stats(classes, raw):
+    ov = next((c for c in classes if c["name"] == "Overall"), None)
+    if not ov or len(ov["races"]) != 1:
+        return
+    st = event_stats(raw)
+    for d in ov["drivers"]:
+        name, info = st.get(d["results"][0] if d["results"] else None, ("", None))
+        if info and name.lower() == abbrev(d["name"]).lower():  # posição e nome têm de bater
+            d["ev"] = info
+    # grid sem o safety car e sem quem não largou
+    started = [d["ev"] for d in ov["drivers"] if d.get("ev") and d["ev"]["grid"]]
+    order = sorted(e["grid"] for e in started)
+    if len(set(order)) == len(order):
+        for e in started:
+            e["grid"] = order.index(e["grid"]) + 1
+
+
 def slim(cid, meta, raw):
-    """Reduz o export do r2la ao que o site usa (sem 'Driver Stats', que é grande)."""
+    """Reduz o export do r2la ao que o site usa (do 'Driver Stats', que é grande, só o resumo dos eventos)."""
     classes = []
     for key, val in raw.items():
         if not key.startswith("Class "):
@@ -201,6 +237,7 @@ def slim(cid, meta, raw):
         drop_safety(cls)
         add_teams(cls)
         classes.append(cls)
+    add_event_stats(classes, raw)
     # "Overall" sempre primeiro
     classes.sort(key=lambda c: (c["name"] != "Overall", c["name"].lower()))
     return {"cid": cid, "name": meta["name"], "date": meta["date"], "classes": classes}
@@ -221,7 +258,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true", help="refaz todos os campeonatos")
     ap.add_argument("--recent", type=int, default=8, help="quantos dos mais recentes refazer sempre (padrão 8)")
+    ap.add_argument("--cid", default="", help="refaz também estes campeonatos (ids separados por vírgula)")
     a = ap.parse_args()
+    extra = {int(x) for x in a.cid.split(",") if x.strip()}
 
     page = get("/championships")
     lst = parse_list(page)
@@ -241,7 +280,7 @@ def main():
     summary = []
     for i, meta in enumerate(lst):
         path = os.path.join(OUT, "standings", f"{meta['cid']}.json")
-        need = a.all or i < a.recent or not os.path.exists(path)
+        need = a.all or i < a.recent or meta["cid"] in extra or not os.path.exists(path)
         snap = None
         if need:
             time.sleep(DELAY)

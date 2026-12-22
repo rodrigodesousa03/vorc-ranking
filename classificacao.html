@@ -308,7 +308,24 @@
     .vc-cm { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border); font: 600 14px/1.2 'Oxanium'; color: var(--text); }
     .vc-cm b { font: 800 16px/1 'Oxanium'; font-style: italic; color: var(--accent-text); } .vc-cm.oth { color: var(--muted); font-style: italic; } .vc-cm.oth b { color: var(--muted); }
 
+    /* ─── EVENTO (prova única): destaques da corrida + resultado, sem pontos ─── */
+    .vc-app [hidden] { display: none !important; }
+    .vc-hls { margin: 14px 24px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .vc-hl { min-width: 0; padding: 13px 16px 14px; background: var(--card); border-left: 4px solid var(--accent); }
+    .vc-hl small { display: block; font: 800 11px/1.2 'Oxanium'; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent-text); }
+    .vc-hl b { display: block; margin-top: 8px; font: 800 17px/1.2 'Oxanium'; color: var(--text); overflow-wrap: anywhere; }
+    .vc-hl span { display: block; margin-top: 4px; font: 600 13px/1.3 'Oxanium'; color: var(--muted); }
+    .vc-up { color: var(--green) !important; } .vc-down { color: var(--red) !important; } .vc-same { color: var(--dim) !important; }
+    .vc-ctag { display: inline-block; padding: 4px 9px; background: var(--card-2); border: 1px solid var(--border-2); font: 700 12px/1 'Oxanium'; color: var(--text); }
+    .vc-app table.vc-table tr.out td { color: var(--muted); } tr.out .vc-pbox, .vc-card.out .vc-cpos { background: transparent; color: var(--muted); }
+    .vc-tag { font: 700 11px/1 'Oxanium'; letter-spacing: .4px; color: var(--accent-text); margin-left: 8px; white-space: nowrap; }
+    .vc-app.vc-event .vc-pc .vc-pmeta { font-size: 14px; }
+    .vc-app.vc-event .vc-cright b { font-size: 15px; color: var(--text); } .vc-app.vc-event .vc-card.out .vc-cright b { color: var(--muted); }
+    .vc-chip.ev { border-color: var(--accent); color: var(--accent-text); }
+
     @media (max-width: 720px) {
+      .vc-hls { margin: 12px 14px 0; grid-template-columns: 1fr 1fr; gap: 8px; } .vc-hl { padding: 10px 12px; } .vc-hl small { font-size: 10px; letter-spacing: .8px; } .vc-hl b { font-size: 15px; margin-top: 6px; }
+      .vc-app.vc-event .vc-kicker { display: inline-block; margin-bottom: 8px; } .vc-app.vc-event .vc-meta span:last-child { display: inline; }
       /* no celular o que importa é a tabela: cabeçalho e controles ocupam o mínimo possível */
       .vc-head { padding: 12px 14px 10px; } .vc-kicker { display: none; }
       .vc-controls { padding: 12px 14px; gap: 10px; }
@@ -345,8 +362,8 @@
     <a class="vc-back" id="vc-back" href="#" hidden><span aria-hidden="true">←</span> Todos os campeonatos</a>
     <div class="vc-headrow">
       <div>
-        <div class="vc-kicker">VORC Series</div>
-        <h1 class="vc-title">Classificação</h1>
+        <div class="vc-kicker" id="vc-kicker">VORC Series</div>
+        <h1 class="vc-title" id="vc-title">Classificação</h1>
       </div>
       <a class="vc-panel-link" id="vc-panel" href="http://177.74.174.79:10000/championships" target="_blank" rel="noopener">Painel completo <span aria-hidden="true">↗</span></a>
     </div>
@@ -366,9 +383,10 @@
   <!-- 2) DETALHE: classificação do campeonato escolhido -->
   <div id="vc-detail" hidden>
   <div class="vc-pod" id="vc-podium" hidden></div>
+  <div class="vc-hls" id="vc-hls" hidden></div>
   <div class="vc-controls" id="vc-controls">
     <div class="vc-field" id="vc-classfield" hidden><span class="lbl">Classe</span><div class="vc-seg" id="vc-classes" role="group" aria-label="Classe"></div></div>
-    <div class="vc-field"><span class="lbl">Ver</span>
+    <div class="vc-field" id="vc-kindfield"><span class="lbl">Ver</span>
       <div class="vc-seg" id="vc-kind" role="group" aria-label="Ver"><button class="is-active" data-k="drivers">Pilotos</button><button data-k="teams">Equipes</button></div></div>
     <div class="vc-field" id="vc-showfield" hidden><span class="lbl">Nas etapas</span>
       <div class="vc-seg" id="vc-show" role="group" aria-label="Valor mostrado nas etapas"><button class="is-active" data-s="points">Pontos</button><button data-s="pos">Chegada</button></div></div>
@@ -409,6 +427,13 @@
   function clsLabel(n) { return n === 'Overall' ? 'Geral' : n.replace(/_/g, ' '); }
   function fmtPts(n) { return (Math.round(n * 100) / 100).toString().replace('.', ','); }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  // Evento = campeonato encerrado de uma etapa só (500 km, 3 horas, etc.): vira resultado de prova, não classificação
+  function isEvent(c) { return !!c && !c.ongoing && (c.stages || c.races) === 1; }
+  function countText(a) {
+    var e = a.filter(isEvent).length, k = a.length - e;
+    return [k ? plural(k, 'campeonato', 'campeonatos') : '', e ? plural(e, 'evento', 'eventos') : ''].filter(Boolean).join(' · ');
+  }
+  function setHead(kicker, title, event) { $('vc-kicker').textContent = kicker; $('vc-title').textContent = title; $('vc-app').classList.toggle('vc-event', !!event); }
   function hl(text, q) { // destaca o trecho buscado
     var t = esc(text); if (!q) return t;
     var i = norm(text).indexOf(norm(q)); if (i < 0) return t;
@@ -429,7 +454,7 @@
       '<div class="vc-sact">' + (actions || '') + '</div></div>';
   }
   function showState(html) { // limpa o resto e mostra só o estado
-    $('vc-podium').hidden = true; $('vc-app').classList.remove('vc-hasp');
+    $('vc-podium').hidden = true; $('vc-hls').hidden = true; $('vc-app').classList.remove('vc-hasp');
     $('vc-table').innerHTML = html; $('vc-legend').innerHTML = ''; $('vc-note').innerHTML = '';
   }
 
@@ -439,11 +464,12 @@
   function setView(v) {
     state.view = v;
     $('vc-list').hidden = v !== 'list'; $('vc-detail').hidden = v !== 'detail'; $('vc-back').hidden = v !== 'detail';
+    setHead('VORC Series', 'Classificação', false); $('vc-hls').hidden = true;
     if (v === 'list') {
       $('vc-panel').href = panelUrl(); $('vc-footlink').href = panelUrl(); $('vc-leader').hidden = true;
       var ys = state.list.map(year).sort();
       $('vc-meta').innerHTML = state.list.length
-        ? '<span><b>' + plural(state.list.length, 'campeonato', 'campeonatos') + '</b></span>' + (ys.length ? '<span>de ' + ys[0] + ' a ' + ys[ys.length - 1] + '</span>' : '')
+        ? '<span><b>' + countText(state.list) + '</b></span>' + (ys.length ? '<span>de ' + ys[0] + ' a ' + ys[ys.length - 1] + '</span>' : '')
         : '';
     }
   }
@@ -466,9 +492,9 @@
   }
   function itemHtml(c, q) {
     var nm = splitName(c.name);
-    var meta = (c.ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '') +
+    var meta = (c.ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '') + (isEvent(c) ? '<span class="vc-chip ev">Evento</span>' : '') +
       (c.date ? '<span>' + fmtDate(c.date) + '</span>' : '') +
-      '<span>' + (c.races ? (c.stages && c.stages !== c.races ? plural(c.stages, 'etapa', 'etapas') + ' · ' + plural(c.races, 'bateria', 'baterias') : plural(c.stages || c.races, 'etapa', 'etapas')) : (c.ongoing ? 'Aguardando a 1ª etapa' : 'Sem etapas')) + '</span>' +
+      (isEvent(c) ? '' : '<span>' + (c.races ? (c.stages && c.stages !== c.races ? plural(c.stages, 'etapa', 'etapas') + ' · ' + plural(c.races, 'bateria', 'baterias') : plural(c.stages || c.races, 'etapa', 'etapas')) : (c.ongoing ? 'Aguardando a 1ª etapa' : 'Sem etapas')) + '</span>') +
       (c.drivers ? '<span>' + plural(c.drivers, 'piloto', 'pilotos') + '</span>' : '') +
       (c.classes && c.classes.length > 2 ? '<span>' + (c.classes.length - 1) + ' classes</span>' : '');
     var pod = (c.podium && c.podium.length) ? c.podium : (c.leader ? [c.leader] : []);
@@ -490,7 +516,7 @@
       return '<button type="button" data-y="' + y + '"' + (y === state.year ? ' class="is-active"' : '') + '>' + y + '</button>';
     }).join('');
     $('vc-years').classList.toggle('is-off', !!q); $('vc-ghost').textContent = q ? '' : state.year;
-    var html = '', n = function (a) { return plural(a.length, 'campeonato', 'campeonatos'); };
+    var html = '', n = countText;
     if (q) {
       var hits = state.list.filter(function (c) { return norm(c.name).indexOf(nq) >= 0; });
       if (!hits.length) { $('vc-items').innerHTML = stateBox('search', 'Nenhum campeonato para “' + q + '”', 'Confira a grafia ou busque só por uma palavra do nome.', btn('clear', 'Limpar busca')); return; }
@@ -621,11 +647,102 @@
     };
   }
 
+  /* ---------- evento: resultado de uma prova única ---------- */
+  function renderEvent(d, info) {
+    var all = d.classes[0].drivers, cls = d.classes.filter(function (c) { return c.name === state.cls; })[0] || d.classes[0];
+    var overall = cls === d.classes[0], nm = splitName(info.name || d.name), q = state.q, nq = norm(q);
+    state.cls = cls.name; state.kind = 'drivers';
+    var byName = {}; all.forEach(function (r) { byName[r.name] = r; });
+    var clsOf = {}; // classe de cada piloto; uma "classe" com todo mundo não informa nada
+    var real = d.classes.slice(1).filter(function (c) { return c.drivers.length && c.drivers.length < all.length; });
+    real.forEach(function (c) { c.drivers.forEach(function (r) { if (!clsOf[r.name]) clsOf[r.name] = clsLabel(c.name); }); });
+
+    // linhas da classe escolhida, com largada e diferença relativas a ela
+    var rows = cls.drivers.map(function (r) { var o = byName[r.name] || r; return { pos: r.pos, name: r.name, team: o.team || r.team, car: r.car, ev: o.ev || null, c: clsOf[r.name] || '' }; });
+    var grids = rows.map(function (r) { return r.ev && r.ev.grid; }).filter(Boolean).sort(function (a, b) { return a - b; });
+    var win = rows[0], winLaps = win && win.ev ? win.ev.laps : 0;
+    rows.forEach(function (r) {
+      var e = r.ev; r.out = !!(e && (e.dnf || e.dns));
+      r.grid = e && e.grid ? grids.indexOf(e.grid) + 1 : null;
+      r.gain = r.grid && !r.out ? r.grid - r.pos : null;
+      var lap = e && winLaps ? winLaps - e.laps : null;
+      r.diff = !e ? '–' : e.dns ? 'Não largou' : e.dnf ? 'Abandonou' : r === win ? 'Vencedor' : lap === null || lap < 0 ? '–' : lap === 0 ? 'Mesma volta' : '+' + plural(lap, 'volta', 'voltas');
+    });
+    var has = rows.some(function (r) { return r.ev; }), hasLed = has && rows.some(function (r) { return r.ev && r.ev.led; });
+    var gainHtml = function (g) { return g == null ? '<span class="vc-same">–</span>' : g > 0 ? '<span class="vc-up">▲ ' + g + '</span>' : g < 0 ? '<span class="vc-down">▼ ' + (-g) + '</span>' : '<span class="vc-same">=</span>'; };
+
+    // cabeçalho
+    setHead('Evento' + (nm.t ? ' · ' + nm.y + ' ' + nm.t : ''), nm.title, true);
+    $('vc-ghost').textContent = nm.t || year(info) || ''; $('vc-leader').hidden = true; $('vc-note').innerHTML = '';
+    var w0 = all[0].ev;
+    $('vc-meta').innerHTML = '<span class="vc-chip">' + FLAG + 'Encerrado</span>' + (d.date ? '<span>' + esc(fmtDate(d.date)) + '</span>' : '') +
+      '<span><b>' + plural(all.length, 'piloto', 'pilotos') + '</b></span>' + (w0 && w0.laps ? '<span><b>' + plural(w0.laps, 'volta', 'voltas') + '</b>' + (w0.km ? ' · ' + Math.round(w0.km) + ' km' : '') + '</span>' : '');
+
+    // controles: só classe (quando há mais de uma) e busca
+    ['vc-kindfield', 'vc-showfield', 'vc-dfield'].forEach(function (id) { $(id).hidden = true; });
+    $('vc-classfield').hidden = !real.length;
+    $('vc-classes').innerHTML = [d.classes[0]].concat(real).map(function (c) {
+      return '<button data-c="' + esc(c.name) + '"' + (c === cls ? ' class="is-active"' : '') + '>' + esc(clsLabel(c.name)) + '</button>'; }).join('');
+
+    // pódio
+    var top3 = rows.slice(0, 3), showPod = top3.length === 3, pod = $('vc-podium');
+    pod.hidden = !showPod; $('vc-app').classList.toggle('vc-hasp', showPod);
+    if (showPod) pod.innerHTML = top3.map(function (r, k) {
+      return '<div class="vc-pc p' + (k + 1) + '"><span class="vc-pn">' + (k + 1) + '</span><div class="vc-pi"><span class="vc-plabel">' + (k ? (k + 1) + 'º lugar' : 'Vencedor') + '</span><span class="vc-pname">' + esc(r.name) + '</span>' +
+        '<div class="vc-pmeta">' + (r.team ? '<span>' + esc(r.team) + '</span>' : '') + (r.grid ? '<span>Largou em ' + r.grid + 'º</span>' : '') + (k && has ? '<span>' + r.diff + '</span>' : '') + '</div></div></div>';
+    }).join('');
+
+    // destaques da prova (valem para o geral)
+    var hls = [], pick = function (f) { return rows.filter(f)[0]; };
+    if (overall && has) {
+      var pole = pick(function (r) { return r.ev && r.ev.pole; }), fl = pick(function (r) { return r.ev && r.ev.fl; });
+      var led = rows.slice().sort(function (a, b) { return ((b.ev || {}).led || 0) - ((a.ev || {}).led || 0); })[0];
+      var up = rows.filter(function (r) { return r.gain > 0; }).sort(function (a, b) { return b.gain - a.gain || a.pos - b.pos; })[0];
+      var end = function (r) { return r.ev.dns ? 'Não largou' : r.ev.dnf ? 'Abandonou' : 'Terminou em ' + r.pos + 'º'; };
+      if (pole) hls.push(['Pole position', pole.name, end(pole)]);
+      if (fl) hls.push(['Volta mais rápida', fl.name, end(fl)]);
+      if (led && led.ev && led.ev.led) hls.push(['Mais voltas na liderança', led.name, led.ev.led + (winLaps ? ' de ' + winLaps : '') + ' voltas']);
+      if (up) hls.push(['Maior recuperação', up.name, 'De ' + up.grid + 'º para ' + up.pos + 'º']);
+    }
+    $('vc-hls').hidden = !hls.length;
+    $('vc-hls').innerHTML = hls.map(function (h) { return '<div class="vc-hl"><small>' + h[0] + '</small><b>' + esc(h[1]) + '</b><span>' + h[2] + '</span></div>'; }).join('');
+
+    // resultado
+    var list = !q ? rows : rows.filter(function (r) { return norm([r.name, r.team, r.car, r.c].join(' ')).indexOf(nq) >= 0; });
+    if (!list.length) {
+      $('vc-table').innerHTML = stateBox('search', 'Nenhum resultado para “' + q + '”', 'Confira a grafia ou tente só o sobrenome.', btn('clear', 'Limpar busca'));
+      $('vc-legend').innerHTML = ''; return;
+    }
+    var showC = overall && real.length > 0, rule = carRule(cls.drivers);
+    var sub = function (r, withC) { return [r.team, withC && showC ? r.c : '', showC || real.length ? '' : subOf({ car: r.car }, false, rule)].filter(Boolean).join(' · '); };
+    var tags = function (r) { return r.ev ? (r.ev.pole ? '<span class="vc-tag" title="Pole position">POLE</span>' : '') + (r.ev.fl ? '<span class="vc-tag" title="Volta mais rápida">VMR</span>' : '') : ''; };
+    var head = '<th class="c1">Pos</th><th class="c2 l">Piloto</th>' + (showC ? '<th>Classe</th>' : '') +
+      (has ? '<th>Largada</th><th>Ganho</th><th>Voltas</th>' + (hasLed ? '<th>Na liderança</th>' : '') + '<th>Diferença</th>' : '');
+    var body = list.map(function (r) {
+      var e = r.ev, s = sub(r);
+      return '<tr' + (r.out ? ' class="out"' : '') + '><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '"><span class="vc-pbox">' + r.pos + '</span></td>' +
+        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + tags(r) + (s ? '<span class="vc-sub">' + hl(s, q) + '</span>' : '') + '</td>' +
+        (showC ? '<td>' + (r.c ? '<span class="vc-ctag">' + esc(r.c) + '</span>' : '–') + '</td>' : '') +
+        (has ? '<td>' + (r.grid ? r.grid + 'º' : '–') + '</td><td>' + gainHtml(r.gain) + '</td><td>' + (e ? e.laps : '–') + '</td>' +
+          (hasLed ? '<td>' + (e && e.led ? e.led : '<span class="vc-same">–</span>') + '</td>' : '') + '<td>' + r.diff + '</td>' : '') + '</tr>';
+    }).join('');
+    var cards = list.map(function (r) {
+      var s = sub(r, true);
+      return '<div class="vc-card' + (r.out ? ' out' : '') + '"><div class="vc-csum"><span class="vc-cpos' + (r.pos <= 3 ? ' p' + r.pos : '') + '">' + r.pos + '</span>' +
+        '<span class="vc-cmain"><span class="vc-name">' + hl(r.name, q) + '</span>' + (s ? '<span class="vc-sub">' + hl(s, q) + '</span>' : '') + '</span>' +
+        (has ? '<span class="vc-cright"><b>' + r.diff + '</b><small>' + (r.grid ? 'Largou em ' + r.grid + 'º ' + (r.gain == null ? '' : gainHtml(r.gain)) : '') + '</small></span>' : '') + '</div></div>';
+    }).join('');
+    $('vc-table').innerHTML = '<div class="vc-tablewrap"><table class="vc-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div><div class="vc-cards">' + cards + '</div>';
+    $('vc-legend').innerHTML = (q ? '<span>' + list.length + ' de ' + rows.length + '</span>' : '') + (has ? '<span>Ganho = posições entre a largada e a chegada</span><span class="more">VMR = volta mais rápida</span>' : '');
+  }
+
   /* ---------- desenho ---------- */
   function render() {
     var d = state.data; if (!d) return;
     var info = state.list.filter(function (c) { return String(c.cid) === String(state.cid); })[0] || {};
     var ongoing = !!info.ongoing;
+    if (isEvent(info) && d.classes.length && d.classes[0].drivers.length) return renderEvent(d, info);
+    setHead('VORC Series', 'Classificação', false); $('vc-hls').hidden = true; $('vc-kindfield').hidden = false;
     var cls = d.classes.filter(function (c) { return c.name === state.cls; })[0] || d.classes[0];
     var teams = state.kind === 'teams';
     var rowsAll = cls ? (teams ? cls.teams : cls.drivers) : [], races = cls ? (cls.races || []) : [], groups = groupRaces(races);
