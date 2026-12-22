@@ -434,21 +434,23 @@
     /* ─── LOADING: luzes de largada ─── */
     #global-loading, .view-loading {
       display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 18px; padding: 90px 32px;
-      font: 600 13px var(--display); letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+      justify-content: center; gap: clamp(22px, 3vw, 36px); padding: 40px 20px; box-sizing: border-box;
+      /* ocupa a tela abaixo do header do site (57px) e das abas (46px) */
+      min-height: max(360px, calc(100vh - 103px)); text-align: center;
+      font: 600 clamp(14px, 1.4vw, 20px) var(--display); letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
     }
-    .vr-lights { display: flex; gap: 10px; padding: 10px 14px; background: #0c0c0f; border: 1px solid var(--border); border-radius: 6px; }
-    .vr-lights span { width: 18px; height: 18px; border-radius: 50%; background: #24242a; }
+    .vr-lights { display: flex; gap: clamp(10px, 1.6vw, 24px); padding: clamp(14px, 1.8vw, 26px) clamp(16px, 2.2vw, 32px); background: #0c0c0f; border: 1px solid var(--border); border-radius: 6px; }
+    .vr-lights span { width: clamp(36px, 5vw, 72px); height: clamp(36px, 5vw, 72px); border-radius: 50%; background: #24242a; }
     .vr-lights span:nth-child(1) { animation: vr-l1 2.4s infinite; }
     .vr-lights span:nth-child(2) { animation: vr-l2 2.4s infinite; }
     .vr-lights span:nth-child(3) { animation: vr-l3 2.4s infinite; }
     .vr-lights span:nth-child(4) { animation: vr-l4 2.4s infinite; }
     .vr-lights span:nth-child(5) { animation: vr-l5 2.4s infinite; }
-    @keyframes vr-l1 { 0%,7%  { background: #24242a; box-shadow: none; } 8%,72%  { background: #ff2d2d; box-shadow: 0 0 14px #ff2d2d; } 73%,100% { background: #24242a; box-shadow: none; } }
-    @keyframes vr-l2 { 0%,19% { background: #24242a; box-shadow: none; } 20%,72% { background: #ff2d2d; box-shadow: 0 0 14px #ff2d2d; } 73%,100% { background: #24242a; box-shadow: none; } }
-    @keyframes vr-l3 { 0%,31% { background: #24242a; box-shadow: none; } 32%,72% { background: #ff2d2d; box-shadow: 0 0 14px #ff2d2d; } 73%,100% { background: #24242a; box-shadow: none; } }
-    @keyframes vr-l4 { 0%,43% { background: #24242a; box-shadow: none; } 44%,72% { background: #ff2d2d; box-shadow: 0 0 14px #ff2d2d; } 73%,100% { background: #24242a; box-shadow: none; } }
-    @keyframes vr-l5 { 0%,55% { background: #24242a; box-shadow: none; } 56%,72% { background: #ff2d2d; box-shadow: 0 0 14px #ff2d2d; } 73%,100% { background: #24242a; box-shadow: none; } }
+    @keyframes vr-l1 { 0%,7%  { background: #24242a; box-shadow: none; } 8%,72%  { background: #ff2d2d; box-shadow: 0 0 32px rgba(255,45,45,.75); } 73%,100% { background: #24242a; box-shadow: none; } }
+    @keyframes vr-l2 { 0%,19% { background: #24242a; box-shadow: none; } 20%,72% { background: #ff2d2d; box-shadow: 0 0 32px rgba(255,45,45,.75); } 73%,100% { background: #24242a; box-shadow: none; } }
+    @keyframes vr-l3 { 0%,31% { background: #24242a; box-shadow: none; } 32%,72% { background: #ff2d2d; box-shadow: 0 0 32px rgba(255,45,45,.75); } 73%,100% { background: #24242a; box-shadow: none; } }
+    @keyframes vr-l4 { 0%,43% { background: #24242a; box-shadow: none; } 44%,72% { background: #ff2d2d; box-shadow: 0 0 32px rgba(255,45,45,.75); } 73%,100% { background: #24242a; box-shadow: none; } }
+    @keyframes vr-l5 { 0%,55% { background: #24242a; box-shadow: none; } 56%,72% { background: #ff2d2d; box-shadow: 0 0 32px rgba(255,45,45,.75); } 73%,100% { background: #24242a; box-shadow: none; } }
 
     /* ─── FOOTER ─── */
     html.in-iframe .footer { display: none; }
