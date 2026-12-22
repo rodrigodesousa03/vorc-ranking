@@ -854,6 +854,9 @@
       .titulos-cards { display: flex; }
       .eventos-table-wrap { display: none; }
       .eventos-cards { display: flex; }
+      /* no celular os nomes quebram de linha em vez de terminar em reticências */
+      .card-name, .titulos-card-name, .hero-last-camp, .top-pilot-name, .sim-stat-name { white-space: normal; overflow: visible; overflow-wrap: break-word; }
+      .hero .vr-kicker { letter-spacing: 2px; }
       .modal-box { padding: 24px 16px 18px; }
       .modal-box .hist-table-wrap { display: block; overflow-x: auto; }
     }

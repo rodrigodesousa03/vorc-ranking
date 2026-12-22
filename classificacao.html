@@ -337,7 +337,7 @@
       .vc-meta { margin-top: 4px; font-size: 13px; gap: 2px 12px; } .vc-meta span:last-child { display: none; }
       .vc-leader { margin-top: 8px; padding: 6px 10px; font-size: 13px; }
       .vc-tablewrap { margin: 0 14px; } .vc-legend, .vc-note, .vc-empty { margin-left: 14px; margin-right: 14px; } .vc-foot { padding-left: 14px; padding-right: 14px; }
-      .vc-app h1.vc-title { font-size: 25px; } .vc-head { padding-bottom: 20px; } .vc-head::after { height: 8px; background-size: 8px 8px; } .vc-head .vc-ghost { display: none; }
+      .vc-app h1.vc-title { font-size: min(25px, 7vw); overflow-wrap: break-word; } .vc-headrow > div { min-width: 0; } .vc-head { padding-bottom: 20px; } .vc-head::after { height: 8px; background-size: 8px 8px; } .vc-head .vc-ghost { display: none; }
       .vc-kicker { display: none; } .vc-iname { font-size: 16px; } .vc-badge b { font-size: 21px; } .vc-badge b.yr { font-size: 14px; } .vc-cpos { flex-basis: 34px; min-width: 34px; height: 28px; font-size: 16px; }
       .vc-seg button, .vc-seg button + button { padding: 0 16px; }
       .vc-field { flex: 0 0 auto; }
@@ -345,7 +345,7 @@
       .vc-seg button { height: 38px; padding: 0 13px; }
       .vc-field { max-width: 100%; } #vc-classes, #vc-years { max-width: 100%; overflow-x: auto; scrollbar-width: none; } #vc-classes::-webkit-scrollbar, #vc-years::-webkit-scrollbar { display: none; }
       #vc-classes button, #vc-years button { flex: 0 0 auto; white-space: nowrap; }
-      .vc-sect { margin: 14px 14px 8px; } .vc-itemlist { margin: 0 14px; }
+      .vc-sect { margin: 14px 14px 8px; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; letter-spacing: 1px; } .vc-sect b { white-space: nowrap; } .vc-itemlist { margin: 0 14px; }
       .vc-app a.vc-item { flex-wrap: wrap; gap: 6px 10px; padding: 12px 14px; } .vc-iname { font-size: 16px; }
       .vc-badge { flex-basis: 46px; height: 46px; } .vc-badge b { font-size: 18px; } .vc-badge b.yr { font-size: 13px; }
       .vc-lpod { order: 3; flex: 1 1 100%; width: auto; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; } .vc-lpod li, .vc-lpod li:first-child { font-size: 13px; } .vc-lpod em { margin-left: 4px; }
@@ -353,7 +353,7 @@
       .vc-app table.vc-table th.race { min-width: 72px; }
       .vc-tablewrap { display: none; } .vc-cards { display: block; }   /* tabela larga → lista de cartões */
       .vc-headrow { align-items: center; } .vc-app a.vc-panel-link { height: 34px; padding: 0 10px; font-size: 13px; }
-      .vc-state { margin: 8px 14px 0; padding: 32px 16px; } .vc-meta .more, .vc-leader .more { display: none; }
+      .vc-state { margin: 8px 14px 0; padding: 32px 16px; } .vc-meta .more, .vc-leader .more, .vc-panel-link .more { display: none; }
       .vc-note.live { display: none; }   /* o selo "Em andamento" do cabeçalho já diz isso */
       .vc-app table.vc-table .c2 { min-width: 140px; max-width: 150px; } .vc-sub.car { display: none; }
       .vc-app table.vc-table td { height: 48px; font-size: 15px; }
@@ -392,7 +392,7 @@
         <div class="vc-kicker" id="vc-kicker">VORC Series</div>
         <h1 class="vc-title" id="vc-title">Classificação</h1>
       </div>
-      <a class="vc-panel-link" id="vc-panel" href="http://177.74.174.79:10000/championships" target="_blank" rel="noopener">Painel completo <span aria-hidden="true">↗</span></a>
+      <a class="vc-panel-link" id="vc-panel" href="http://177.74.174.79:10000/championships" target="_blank" rel="noopener" aria-label="Painel completo">Painel<span class="more">completo</span> <span aria-hidden="true">↗</span></a>
     </div>
     <div class="vc-meta" id="vc-meta"></div>
     <div class="vc-leader" id="vc-leader" hidden></div>
