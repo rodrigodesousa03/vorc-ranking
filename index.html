@@ -772,9 +772,15 @@
       .vr-open :nth-child(3), .modal-overlay tr:nth-child(3) { --d: 2; } .vr-open :nth-child(4), .modal-overlay tr:nth-child(4) { --d: 3; }
       .vr-open :nth-child(5), .modal-overlay tr:nth-child(5) { --d: 4; } .vr-open :nth-child(6), .modal-overlay tr:nth-child(6) { --d: 5; }
       .vr-open :nth-child(7), .modal-overlay tr:nth-child(7) { --d: 6; } .vr-open :nth-child(8), .modal-overlay tr:nth-child(8) { --d: 7; }
+      /* Troca de aba: o destaque preenche a aba e o conteúdo entra do lado para onde se foi (--dir: 1 ou -1). */
+      .vr-tab .nav-link.is-active::before { animation: vr-tab .35s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vr-app:has(.vr-tabview) { overflow-x: clip; }
+      .vr-tabview { animation: vr-tabview .35s cubic-bezier(.2,.8,.2,1) backwards; }
       .modal-overlay.show { animation: vr-fade .2s ease-out; }
       .modal-overlay.show .modal-box { animation: vr-rise .35s cubic-bezier(.2,.8,.2,1) backwards; }
     }
+    @keyframes vr-tab     { from { transform: translateX(calc(var(--dir, 1) * -40%)) skewX(-14deg) scaleX(.1); opacity: .3; } to { transform: skewX(-14deg); opacity: 1; } }
+    @keyframes vr-tabview { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 32px)); } to { opacity: 1; transform: none; } }
     @keyframes vr-grow  { from { transform: scaleX(0); } to { transform: none; } }
     @keyframes vr-fade  { from { opacity: 0; } to { opacity: 1; } }
     @keyframes vr-wipe  { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } to { clip-path: inset(0 0 0 0); transform: none; } }
@@ -1363,9 +1369,20 @@
       abrirTela(document.getElementById(id));
     }
     // Liga as animações de abertura e as desliga pouco depois de o conteúdo aparecer.
-    let aberturaTimer = null;
+    let aberturaTimer = null, telaAtual = null;
     function abrirTela(view) {
       clearInterval(aberturaTimer);
+      const strip = document.querySelector('.tab-strip'), ordem = v => ALL_VIEWS.indexOf(v.id);
+      document.querySelectorAll('.vr-tabview').forEach(e => e.classList.remove('vr-tabview'));
+      strip.classList.remove('vr-tab');
+      if (telaAtual && telaAtual !== view) {
+        const dir = ordem(view) > ordem(telaAtual) ? 1 : -1;
+        [strip, view].forEach(e => e.style.setProperty('--dir', dir));
+        void strip.offsetWidth;
+        strip.classList.add('vr-tab'); view.classList.add('vr-tabview');
+        setTimeout(() => view.classList.remove('vr-tabview'), 500);
+      }
+      telaAtual = view;
       document.querySelectorAll('.vr-open').forEach(e => e.classList.remove('vr-open'));
       view.classList.add('vr-open');
       let prontas = 0;

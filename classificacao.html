@@ -369,12 +369,14 @@
       .vc-anim .vc-hl { animation: vc-rise .5s calc(.2s + var(--i, 0) * 50ms) cubic-bezier(.2,.8,.2,1) backwards; }
       .vc-anim .vc-item, .vc-anim-t .vc-item, .vc-anim .vc-cards > *, .vc-anim-t .vc-cards > *, .vc-anim .vc-table tbody tr, .vc-anim-t .vc-table tbody tr { animation: vc-slide .45s calc(var(--i, 0) * 30ms) cubic-bezier(.2,.8,.2,1) backwards; }
       .vc-anim .vc-bar i, .vc-anim-t .vc-bar i { transform-origin: left; animation: vc-grow .8s .3s cubic-bezier(.2,.8,.2,1) backwards; }
+      .vc-seg button.vc-press { animation: vc-press .35s cubic-bezier(.2,.8,.2,1); }
       .vc-app tr.is-open + tr > td { animation: vc-fade .3s ease-out; }
     }
     @keyframes vc-wipe  { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } to { clip-path: inset(0 0 0 0); transform: none; } }
     @keyframes vc-rise  { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
     @keyframes vc-slide { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
     @keyframes vc-ghost { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+    @keyframes vc-press { from { background: linear-gradient(var(--accent), var(--accent)) no-repeat left / 0% 100%, var(--surface); } to { background: linear-gradient(var(--accent), var(--accent)) no-repeat left / 100% 100%, var(--surface); } }
     @keyframes vc-grow  { from { transform: scaleX(0); } to { transform: none; } }
     @keyframes vc-fade  { from { opacity: 0; } to { opacity: 1; } }
   </style>
@@ -667,6 +669,11 @@
     $('vc-show').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.show = b.dataset.s; render(); } });
     $('vc-classes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.cls = b.dataset.c; render(); anima('vc-anim'); } });
     $('vc-q').addEventListener('input', function () { state.q = this.value.trim(); render(); });
+    $('vc-app').addEventListener('click', function (e) { // depois dos botões: o escolhido se preenche de leve
+      var path = e.composedPath(), g = path.filter(function (n) { return n.classList && n.classList.contains('vc-seg'); })[0];
+      var b = g && path[0] !== g && g.querySelector('.is-active'); if (!b) return;
+      b.classList.add('vc-press'); setTimeout(function () { b.classList.remove('vc-press'); }, 450);
+    });
     $('vc-years').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.year = b.dataset.y; $('vc-lq').value = ''; renderList(); anima('vc-anim-t'); } });
     $('vc-lq').addEventListener('input', renderList);
     $('vc-items').addEventListener('click', function (e) {
