@@ -1203,7 +1203,7 @@
       const from = volta.from();
       if (from) {
         const a = document.createElement('a');
-        a.className = 'volta-link'; a.href = from.url; a.dataset.volta = '1'; a.textContent = `← Voltar para ${from.label}`;
+        a.className = 'volta-link'; a.href = from.url; a.dataset.volta = '1'; a.textContent = `\u2190 Voltar para ${from.label}`;
         a.addEventListener('click', () => volta.set('vorcRestore', from));
         document.querySelector('.tab-strip').insertAdjacentElement('afterend', a);
       }
