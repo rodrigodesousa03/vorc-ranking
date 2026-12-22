@@ -52,6 +52,9 @@
        recorta igual sem virar contêiner de rolagem; flow-root mantém os
        floats contidos (sem ele o #center-container colapsa). */
     #outer-wrapper, #center-container, .post-inner-area { overflow: clip !important; display: flow-root !important; }
+    /* O tema pinta o texto de .post-body de rgb(43,42,37) — quase preto. Sem isto,
+       tudo que herda cor (ex.: .pilot-link com color:inherit) some no fundo escuro. */
+    .vr-app { color: var(--text); font-family: var(--body); }
     .vr-app a { text-decoration: none; }
     .vr-app img { margin: 0; }
     .vr-app table { table-layout: auto; }
@@ -62,6 +65,9 @@
     .vr-app .nav-link.is-active { color: #111; }
     .vr-app .pilot-link { color: inherit; }
     .vr-app .pilot-link:hover { color: var(--orange); }
+    .vr-app .top-pilot-name { color: var(--text); }
+    .vr-app .titulos-card-name { color: #fff; }
+    .vr-app .top-pilot-name:hover, .vr-app .titulos-card-name:hover { color: var(--orange); }
     .vr-app .back-btn { color: var(--muted); }
     .vr-app .back-btn:hover { color: var(--orange); }
     .vr-app .profile-nav-link { color: var(--muted); }
@@ -566,7 +572,7 @@
     .profile-section { padding: 32px; scroll-margin-top: 116px; }
     .profile-section + .profile-section { border-top: 1px solid var(--border); }
     .profile-nav-bar {
-      position: sticky; top: var(--vr-nav-h, 46px); z-index: 45;
+      position: sticky; top: var(--vr-pnav-top, var(--vr-nav-h, 46px)); z-index: 45;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
       background: rgba(17,17,21,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
       border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
@@ -594,9 +600,12 @@
     }
     .chart-tooltip-title { font: italic 800 15px var(--display); text-transform: uppercase; color: var(--orange); margin-bottom: 6px; }
     .chart-tooltip-row { margin-top: 2px; }
-    .hist-table-wrap { border: 1px solid var(--border); background: var(--card); overflow: hidden; }
-    .hist-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .hist-table-wrap { border: 1px solid var(--border); background: var(--card); } /* sem overflow: quebraria o sticky do cabeçalho */
+    /* separate (não collapse): com collapse a borda do <th> fixo fica para trás ao rolar */
+    .hist-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
     .hist-table th { background: #0e0e12; padding: 12px; }
+    /* No perfil fica abaixo das barras fixas (offset medido em JS); no modal, abaixo da faixa zebrada. */
+    .hist-table thead th { position: sticky; top: var(--vr-hist-th-top, 0px); z-index: 4; }
     .hist-table th.num, .hist-table td.num { text-align: right; }
     .hist-table td { padding: 10px 12px; white-space: nowrap; color: var(--text); }
     .hist-table tbody tr:hover td { background: rgba(245,166,35,.06); }
@@ -611,7 +620,7 @@
     .hist-season-divider:first-child { padding-top: 2px; }
     .hist-season-divider small { font-family: var(--body); font-style: normal; font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
     .hist-jump-bar {
-      position: sticky; top: calc(var(--vr-nav-h, 46px) + 58px); z-index: 40;
+      position: sticky; top: var(--vr-jump-top, calc(var(--vr-nav-h, 46px) + 58px)); z-index: 40;
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
       background: rgba(17,17,21,.96); border: 1px solid var(--border);
       padding: 10px 14px; margin: -6px 0 16px;
@@ -725,6 +734,7 @@
       background-image: var(--hazard); background-size: 100% 4px; background-repeat: no-repeat;
       max-width: 660px; width: 100%; max-height: 85vh;
       overflow: auto; padding: 28px 28px 24px; position: relative;
+      --vr-hist-th-top: 4px;
       box-shadow: 0 30px 80px rgba(0,0,0,.7);
     }
     .modal-close {
@@ -2014,6 +2024,7 @@
       }
 
       wireCampeonatoTriggers(view);
+      syncStickyOffsets();
 
       view.querySelectorAll('.profile-nav-link').forEach(a => {
         a.addEventListener('click', e => {
@@ -2476,14 +2487,25 @@
     ════════════════════════════════════════════ */
     Chart.defaults.font.family = "Oxanium, Arial, sans-serif";
 
-    // Altura real da barra de abas → offset do cabeçalho fixo das listagens.
-    function syncNavHeight() {
-      const h = document.querySelector('.tab-strip')?.offsetHeight || 46;
-      document.documentElement.style.setProperty('--vr-nav-h', h + 'px');
+    // Empilha as barras fixas medindo as alturas reais (variam com fonte,
+    // largura e quebra de linha): abas → [perfil: seções → filtro de
+    // temporada] → cabeçalho da tabela. Sem isso, um se esconde atrás do outro.
+    function syncStickyOffsets() {
+      const navH = document.querySelector('.tab-strip')?.offsetHeight || 46;
+      document.documentElement.style.setProperty('--vr-nav-h', navH + 'px');
+
+      const view = document.getElementById('view-piloto');
+      if (!view || view.style.display === 'none') return;
+      let top = navH;
+      const pnav = view.querySelector('.profile-nav-bar');
+      if (pnav) { view.style.setProperty('--vr-pnav-top', top + 'px'); top += pnav.offsetHeight; }
+      const jump = view.querySelector('.hist-jump-bar');
+      if (jump) { view.style.setProperty('--vr-jump-top', top + 'px'); top += jump.offsetHeight; }
+      view.style.setProperty('--vr-hist-th-top', top + 'px');
     }
-    syncNavHeight();
-    window.addEventListener('resize', syncNavHeight);
-    document.fonts?.ready.then(syncNavHeight);
+    syncStickyOffsets();
+    window.addEventListener('resize', syncStickyOffsets);
+    document.fonts?.ready.then(syncStickyOffsets);
     Chart.defaults.color = '#8a8a96';
 
     window.addEventListener('hashchange', router);
