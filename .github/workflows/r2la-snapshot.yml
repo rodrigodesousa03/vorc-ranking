@@ -5,7 +5,8 @@ name: Atualizar classificação (r2la)
 # Só gera commit quando algum dado mudou.
 on:
   schedule:
-    - cron: "17 * * * *"      # a cada hora, no minuto 17
+    # O GitHub atrasa ou pula execuções agendadas; pedir 3 por hora garante atualização frequente.
+    - cron: "7,27,47 * * * *"
   workflow_dispatch:
     inputs:
       all:
@@ -15,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  pages: write      # para pedir a republicação do site
 
 concurrency:
   group: r2la-snapshot
@@ -32,7 +34,7 @@ jobs:
           if [ "${{ inputs.all }}" = "true" ]; then
             python3 scripts/fetch_r2la.py --all
           else
-            python3 scripts/fetch_r2la.py
+            python3 scripts/fetch_r2la.py --rotate 5
           fi
 
       - name: Ligar os campeonatos ao ranking
@@ -40,6 +42,8 @@ jobs:
         run: python3 scripts/link_ranking.py
 
       - name: Commitar se mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$(git status --porcelain data)" ]; then
             git config user.name  "vorc-snapshot-bot"
@@ -47,6 +51,8 @@ jobs:
             git add data
             git commit -m "dados: atualiza classificação (r2la)"
             git push
+            # Commits feitos pelo próprio robô não republicam o GitHub Pages: pede a publicação.
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
           else
             echo "Sem mudanças nos dados."
           fi

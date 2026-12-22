@@ -974,6 +974,11 @@
       UA:'Ucrânia', US:'Estados Unidos', UY:'Uruguai', VE:'Venezuela',
       ZA:'África do Sul',
     };
+    // País que não está na lista acima: o próprio navegador sabe o nome em português.
+    function countryName(c) {
+      if (COUNTRY_NAMES[c]) return COUNTRY_NAMES[c];
+      try { return new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(c) || c; } catch (e) { return c; }
+    }
 
     /* ════════════════════════════════════════════
        STATE
@@ -993,8 +998,9 @@
       'Carbono':  'rgba(140,180,220,0.14)',
     };
 
-    // Faixas de rating por licença — espelha a fórmula da planilha:
-    // =IFS(B2>=80;"🅲"; B2>=65;"🅳"; B2>=50;"🅿"; B2>=35;"🅶"; B2>=20;"🆂"; TRUE;"🅱")
+    // Faixas de rating por licença. São deduzidas da coluna "Licença" da planilha a cada carga
+    // (deduzirFaixas): mudou a fórmula lá, muda aqui sozinho. Os valores abaixo são só o ponto de
+    // partida, usados onde nenhum piloto mostra o limite (ex.: ninguém é Carbono ainda).
     const LIC_THRESHOLDS = [
       { label: 'Bronze',   min: 0  },
       { label: 'Prata',    min: 20 },
@@ -1003,6 +1009,34 @@
       { label: 'Diamante', min: 65 },
       { label: 'Carbono',  min: 80 },
     ];
+
+    // Para cada licença, acha o rating inteiro que melhor separa quem a tem de quem está abaixo.
+    // A aba de pilotos pesa mais que o histórico. Se vários valores servem igualmente, fica o atual.
+    function deduzirFaixas(pilotos, historico) {
+      const ordem = LIC_THRESHOLDS.map(b => LIC_LABEL_TO_EMOJI[b.label]);
+      const pts = [];
+      const add = (rows, peso) => rows.forEach(d => {
+        const k = ordem.indexOf((d['Licença'] || '').trim()), r = parseFloat(d['Rating']);
+        if (k >= 0 && !isNaN(r)) pts.push([r, k, peso]);
+      });
+      add(pilotos, 50); add(historico, 1);
+      if (pts.length < 20) return;
+      const maxR = Math.ceil(Math.max(...pts.map(p => p[0]))) + 1;
+      const novos = [0];
+      for (let k = 1; k < ordem.length; k++) {
+        const atual = LIC_THRESHOLDS[k].min;
+        if (!pts.some(p => p[1] >= k) || novos[k - 1] >= maxR) { novos.push(Math.max(atual, maxR, novos[k - 1] + 1)); continue; }
+        let melhor = Infinity, bons = [];
+        for (let t = novos[k - 1] + 1; t <= maxR; t++) {
+          let erro = 0;
+          pts.forEach(([r, l, w]) => { if ((r >= t) !== (l >= k)) erro += w; });
+          if (erro < melhor) { melhor = erro; bons = [t]; } else if (erro === melhor) bons.push(t);
+        }
+        novos.push(bons.includes(atual) ? atual : bons[bons.length - 1]);
+      }
+      LIC_THRESHOLDS.forEach((b, k) => { b.min = novos[k]; });
+      loadConfig();
+    }
 
     function loadConfig() {
       dataCache.licBands = LIC_THRESHOLDS.map((band, i) => ({
@@ -1482,7 +1516,7 @@
       [...new Set(data.map(d=>(d['Nac']||'').trim()).filter(Boolean))].sort().forEach(c => {
         const o = document.createElement('option');
         o.value = c;
-        o.textContent = COUNTRY_NAMES[c] ? `${COUNTRY_NAMES[c]} (${c})` : c;
+        o.textContent = countryName(c) !== c ? `${countryName(c)} (${c})` : c;
         sel.appendChild(o);
       });
     }
@@ -1686,6 +1720,7 @@
         dataCache.pilotos = pilotosRows;
         dataCache.historico = historicoRows;
 
+        deduzirFaixas(pilotosRows, historicoRows);
         const seasonByPilot = computeSeasonAverages(dataCache.historico);
         dataCache.seasonByPilot = seasonByPilot;
         dataCache.trends = computeTrends(seasonByPilot);
@@ -1953,7 +1988,7 @@
         </div>
         <div class="profile-hero hero-${licInfo.cls || ''}">
           ${rankPos > 0 ? `<div class="vr-hero-ghost" aria-hidden="true">P${rankPos}</div>` : ''}
-          ${nac ? `<div class="profile-hero-flag">${flagImg(nac, 60)}<div class="profile-hero-country">${COUNTRY_NAMES[nac] || nac}</div></div>` : ''}
+          ${nac ? `<div class="profile-hero-flag">${flagImg(nac, 60)}<div class="profile-hero-country">${countryName(nac)}</div></div>` : ''}
           <div>
             <div class="vr-kicker">Piloto VORC Series</div>
             <div class="profile-hero-name">${nameHtml(nome)}</div>

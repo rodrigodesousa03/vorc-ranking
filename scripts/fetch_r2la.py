@@ -11,9 +11,10 @@ Saída (tudo em data/, JSON compacto e determinístico — só muda quando o dad
 para não gerar commits à toa):
   data/championships.json        lista de campeonatos (mais recente primeiro)
   data/standings/<cid>.json      classificação de pilotos e equipes, por classe
+  data/status.json               última data em que os dados mudaram (ou foram reconfirmados)
 
 Uso:
-  python3 scripts/fetch_r2la.py              # lista + campeonatos novos + os 8 mais recentes
+  python3 scripts/fetch_r2la.py              # lista + novos + os 8 mais recentes + rodízio dos antigos
   python3 scripts/fetch_r2la.py --all        # refaz todos (carga inicial / correção)
   python3 scripts/fetch_r2la.py --recent 3   # só os 3 mais recentes + os que faltam
 
@@ -21,7 +22,7 @@ Só biblioteca padrão. Falha em um campeonato não derruba a execução: o arqu
 anterior é mantido.
 """
 import argparse, json, os, re, sys, time, urllib.request, urllib.error
-from datetime import datetime
+from datetime import datetime, timezone
 from html import unescape
 
 BASE = os.environ.get("R2LA_BASE", "http://177.74.174.79:10000")
@@ -259,6 +260,8 @@ def main():
     ap.add_argument("--all", action="store_true", help="refaz todos os campeonatos")
     ap.add_argument("--recent", type=int, default=8, help="quantos dos mais recentes refazer sempre (padrão 8)")
     ap.add_argument("--cid", default="", help="refaz também estes campeonatos (ids separados por vírgula)")
+    ap.add_argument("--rotate", type=int, default=0, help="refaz também N campeonatos antigos por execução, em rodízio "
+                    "(assim uma correção feita no r2la num campeonato antigo chega ao site sozinha)")
     a = ap.parse_args()
     extra = {int(x) for x in a.cid.split(",") if x.strip()}
 
@@ -275,6 +278,11 @@ def main():
         c["ongoing"] = c["cid"] in ongoing
     # em andamento primeiro; depois por data (mais recente primeiro)
     lst.sort(key=lambda c: (c["ongoing"], c["date"] or "9999", c["cid"]), reverse=True)
+
+    old = [c["cid"] for c in lst[a.recent:]]
+    if a.rotate and old:
+        start = int(time.time() // 1200) * a.rotate  # avança a cada 20 min
+        extra |= {old[(start + k) % len(old)] for k in range(min(a.rotate, len(old)))}
 
     changed, failed, fetched = 0, [], 0
     summary = []
@@ -308,6 +316,17 @@ def main():
             "podium": [d["name"] for d in ov["drivers"][:3]] if ov else [],
         })
     changed += dump(os.path.join(OUT, "championships.json"), summary)
+
+    # O GitHub desliga agendamentos de repositórios parados há 60 dias. Fora de temporada nada muda,
+    # então a data é regravada a cada 14 dias para manter o robô vivo.
+    status = os.path.join(OUT, "status.json")
+    today = datetime.now(timezone.utc).date()
+    try:
+        last = datetime.strptime(json.load(open(status, encoding="utf-8"))["updated"], "%Y-%m-%d").date()
+    except (OSError, ValueError, KeyError):
+        last = None
+    if changed or last is None or (today - last).days >= 14:
+        dump(status, {"updated": today.isoformat()})
 
     print(f"campeonatos: {len(lst)} | baixados agora: {fetched} | arquivos alterados: {changed} | falhas: {len(failed)}")
     for cid, err in failed:
