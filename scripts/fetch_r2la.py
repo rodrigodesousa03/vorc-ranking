@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""
+Gera snapshots JSON da classificação dos campeonatos do r2la (rF2 Log Analyzer,
+servidor da VORC) para serem servidos pelo GitHub Pages.
+
+Por quê: o r2la só responde em http:// e sem CORS, então o site (https) não consegue
+ler direto. Esta rotina roda no GitHub Actions, baixa os dados e grava arquivos
+estáticos em data/ — que o GitHub Pages serve com HTTPS e CORS liberado.
+
+Saída (tudo em data/, JSON compacto e determinístico — só muda quando o dado muda,
+para não gerar commits à toa):
+  data/championships.json        lista de campeonatos (mais recente primeiro)
+  data/standings/<cid>.json      classificação de pilotos e equipes, por classe
+
+Uso:
+  python3 scripts/fetch_r2la.py              # lista + campeonatos novos + os 8 mais recentes
+  python3 scripts/fetch_r2la.py --all        # refaz todos (carga inicial / correção)
+  python3 scripts/fetch_r2la.py --recent 3   # só os 3 mais recentes + os que faltam
+
+Só biblioteca padrão. Falha em um campeonato não derruba a execução: o arquivo
+anterior é mantido.
+"""
+import argparse, json, os, re, sys, time, urllib.request, urllib.error
+from datetime import datetime
+from html import unescape
+
+BASE = os.environ.get("R2LA_BASE", "http://177.74.174.79:10000")
+UA = "vorc-ranking-snapshot/1.0 (+https://www.vorcseries.com.br)"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+DELAY = 0.6  # segundos entre requisições: o servidor é pequeno, não vamos pressionar
+
+
+def get(path, retries=2):
+    last = None
+    for i in range(retries + 1):
+        try:
+            req = urllib.request.Request(BASE + path, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            last = e
+            time.sleep(2 * (i + 1))
+    raise last
+
+
+def parse_ongoing(html):
+    """Campeonatos em andamento: o r2la os mostra em painéis acima da tabela "Finished championships"
+    (a área fica vazia quando não há nenhum). Reconhecimento defensivo: qualquer link de campeonato
+    nessa área conta como em andamento. Retorna {cid: nome}."""
+    i = html.find("Finished championships")
+    seg = html[:i] if i > 0 else ""
+    j = seg.find("uk-grid-match")
+    seg = seg[j:] if j >= 0 else ""
+    out = {}
+    for m in re.finditer(r'championship\?cid=(\d+)"[^>]*>(.*?)</a>', seg, re.S):
+        name = unescape(re.sub(r"<[^>]+>", " ", m.group(2)))
+        name = re.sub(r"\s+", " ", name).strip()
+        out.setdefault(int(m.group(1)), name or None)
+    return out
+
+
+def parse_list(html):
+    """Linhas: <a href="/championships/championship?cid=N"><b>Nome</b></a> ... <div class="uk-badge">12 Dec 2026</div>"""
+    out, seen = [], set()
+    for row in html.split("<tr")[1:]:
+        m = re.search(r'championship\?cid=(\d+)"[^>]*>\s*<b>(.*?)</b>', row, re.S)
+        if not m:
+            continue
+        cid = int(m.group(1))
+        if cid in seen:
+            continue
+        seen.add(cid)
+        d = re.search(r"uk-badge[^>]*>\s*(\d{1,2} [A-Za-z]{3} \d{4})\s*<", row)
+        date = None
+        if d:
+            try:
+                date = datetime.strptime(d.group(1), "%d %b %Y").strftime("%Y-%m-%d")
+            except ValueError:
+                pass
+        out.append({"cid": cid, "name": unescape(re.sub(r"\s+", " ", m.group(2))).strip(), "date": date})
+    return out
+
+
+def num(x):
+    try:
+        f = float(x)
+        return int(f) if f == int(f) else f
+    except (TypeError, ValueError):
+        return None
+
+
+def slim(cid, meta, raw):
+    """Reduz o export do r2la ao que o site usa (sem 'Driver Stats', que é grande)."""
+    classes = []
+    for key, val in raw.items():
+        if not key.startswith("Class "):
+            continue
+        name = key[len("Class "):]
+        ds, ts = val.get("Driver Standings") or {}, val.get("Team Standings") or {}
+        drivers = []
+        for pos, d in sorted((ds.get("drivers") or {}).items(), key=lambda kv: int(kv[0])):
+            drivers.append({
+                "pos": int(pos), "name": d.get("name", ""),
+                "car": d.get("vehicles", ""),
+                "results": [num(p) for p in d.get("positions", [])],
+                "points": [num(p) for p in d.get("points", [])],
+                "total": num(d.get("points_sum")) or 0,
+            })
+        teams = []
+        for pos, t in sorted((ts.get("teams") or {}).items(), key=lambda kv: int(kv[0])):
+            teams.append({
+                "pos": int(pos), "name": t.get("team_name", ""),
+                "drivers": t.get("team_drivers", ""),
+                "points": [num(p) for p in t.get("points", [])],
+                "total": num(t.get("points_sum")) or 0,
+            })
+        classes.append({"name": name, "races": ds.get("races") or ts.get("races") or [],
+                        "drivers": drivers, "teams": teams})
+    # "Overall" sempre primeiro
+    classes.sort(key=lambda c: (c["name"] != "Overall", c["name"].lower()))
+    return {"cid": cid, "name": meta["name"], "date": meta["date"], "classes": classes}
+
+
+def dump(path, obj):
+    """Grava só se mudou. Retorna True se escreveu."""
+    text = json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if os.path.exists(path) and open(path, encoding="utf-8").read() == text:
+        return False
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--all", action="store_true", help="refaz todos os campeonatos")
+    ap.add_argument("--recent", type=int, default=8, help="quantos dos mais recentes refazer sempre (padrão 8)")
+    a = ap.parse_args()
+
+    page = get("/championships")
+    lst = parse_list(page)
+    ongoing = parse_ongoing(page)
+    known = {c["cid"] for c in lst}
+    for cid, name in ongoing.items():  # em andamento e ainda fora da tabela de finalizados
+        if cid not in known:
+            lst.append({"cid": cid, "name": name or f"Campeonato {cid}", "date": None})
+    if not lst:
+        sys.exit("lista de campeonatos vazia — a página do r2la mudou? abortando sem alterar nada")
+    for c in lst:
+        c["ongoing"] = c["cid"] in ongoing
+    # em andamento primeiro; depois por data (mais recente primeiro)
+    lst.sort(key=lambda c: (c["ongoing"], c["date"] or "9999", c["cid"]), reverse=True)
+
+    changed, failed, fetched = 0, [], 0
+    summary = []
+    for i, meta in enumerate(lst):
+        path = os.path.join(OUT, "standings", f"{meta['cid']}.json")
+        need = a.all or i < a.recent or not os.path.exists(path)
+        snap = None
+        if need:
+            time.sleep(DELAY)
+            try:
+                raw = json.loads(get(f"/championships/export_standings_json.json?cid={meta['cid']}"))
+                snap = slim(meta["cid"], meta, raw)
+                fetched += 1
+                changed += dump(path, snap)
+            except Exception as e:  # 500 do servidor, JSON inválido, timeout...
+                failed.append((meta["cid"], str(e)[:80]))
+        if snap is None and os.path.exists(path):
+            snap = json.load(open(path, encoding="utf-8"))
+        ov = next((c for c in (snap or {}).get("classes", []) if c["name"] == "Overall"), None) or \
+             next(iter((snap or {}).get("classes", [])), None)
+        summary.append({
+            "cid": meta["cid"], "name": meta["name"], "date": meta["date"], "ongoing": meta["ongoing"],
+            "ok": bool(snap and snap["classes"]),
+            "races": len(ov["races"]) if ov else 0,
+            "drivers": len(ov["drivers"]) if ov else 0,
+            "points": bool(ov and any(d["total"] for d in ov["drivers"])),
+            "classes": [c["name"] for c in snap["classes"]] if snap else [],
+            "leader": ov["drivers"][0]["name"] if ov and ov["drivers"] else None,
+        })
+    changed += dump(os.path.join(OUT, "championships.json"), summary)
+
+    print(f"campeonatos: {len(lst)} | baixados agora: {fetched} | arquivos alterados: {changed} | falhas: {len(failed)}")
+    for cid, err in failed:
+        print(f"  falhou cid={cid}: {err}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORC Series — Classificação</title>
+  <script>
+    // Standalone: segue a escolha de tema do site (mesma chave do botão do cabeçalho).
+    try { if (localStorage.getItem('vorcTheme') === 'light') document.documentElement.classList.add('vorc-light'); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ─── BLOGGER: a página é colada num post e precisa da largura toda, sem título nem moldura ─── */
+    #center-container, #blog.container.outer-container, #center-container .container.outer-container,
+    .blog-posts.hfeed, .blog-posts.container, .item-post-wrap, article.blog-post.hentry {
+      max-width: 100% !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important;
+      margin-left: 0 !important; margin-right: 0 !important; float: none !important;
+    }
+    .post-body.entry-content, .post-inner-area { padding: 0 !important; margin: 0 !important; }
+    h1.entry-title { display: none !important; }
+    #outer-wrapper, #center-container, .post-inner-area { overflow: clip !important; display: flow-root !important; }
+    /* O tema estiliza a, img, ul/li, tabelas e títulos dentro de .post-body: tudo aqui leva .vc-app para vencer. */
+    .vc-app a { text-decoration: none; }
+    .vc-app img { margin: 0; }
+    .vc-app ul, .vc-app li { list-style: none; margin: 0; padding: 0; }
+    .vc-app table { table-layout: auto; border-collapse: separate; border-spacing: 0; width: 100%; }
+    .vc-app table th, .vc-app table td { border: none !important; }
+    .vc-app [hidden] { display: none !important; }
+    .vc-app, .vc-app * { font-family: 'Oxanium', Arial, Helvetica, sans-serif; }
+
+    /* ─── PALETA (acompanha o tema escuro/claro do site) ─── */
+    .vc-app {
+      --bg:#09090b; --surface:#111115; --card:#16161b; --card-2:#1d1d23; --border:#26262e; --border-2:#363640;
+      --text:#ececf1; --muted:#9a9aa8; --dim:#6a6a76; --accent:#f5a623; --accent-text:#f5a623; --on-accent:#111;
+      --gold:#ffd54a; --silver:#c4c8d2; --bronze:#d8945a; --green:#3ddc84; --red:#ff6b6b;
+      --stripe:rgba(255,255,255,.025); --mark:rgba(245,166,35,.28);
+      color: var(--text); background: var(--bg); padding: 0 0 8px;
+    }
+    html.vorc-light .vc-app {
+      --bg:#f3f3f6; --surface:#ffffff; --card:#ffffff; --card-2:#eeeef2; --border:#dcdce3; --border-2:#c3c3cd;
+      --text:#15151b; --muted:#5f5f6c; --dim:#8d8d99; --accent-text:#a85a00;
+      --gold:#a87400; --silver:#6f7585; --bronze:#9a5a24; --green:#177a46; --red:#c0392b;
+      --stripe:rgba(0,0,0,.03); --mark:rgba(245,166,35,.35);
+    }
+    html, body { background: #09090b; } html.vorc-light, html.vorc-light body { background: #f3f3f6; }
+    body { min-height: 100vh; }
+
+    /* ─── CABEÇALHO ENXUTO: título + resumo numa faixa; os dados aparecem já na primeira tela ─── */
+    .vc-head { padding: 22px 24px 14px; border-bottom: 1px solid var(--border); position: relative; }
+    .vc-head::after { content:''; position:absolute; left:0; bottom:-1px; width:120px; height:3px; background: var(--accent); }
+    .vc-kicker { font: 700 11px/1 'Oxanium'; letter-spacing: 3px; text-transform: uppercase; color: var(--accent-text); margin-bottom: 8px; }
+    .vc-app h1.vc-title { font: 800 28px/1.1 'Oxanium'; letter-spacing: .2px; color: var(--text); }
+    .vc-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 14px/1.4 'Oxanium'; color: var(--muted); }
+    .vc-meta b { color: var(--text); font-weight: 700; }
+    .vc-leader { margin-top: 12px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 14px;
+      background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--gold); font: 500 14px/1.3 'Oxanium'; color: var(--muted); }
+    .vc-leader b { color: var(--text); font-weight: 800; } .vc-leader .pts { color: var(--accent-text); font-weight: 800; }
+
+    /* ─── CONTROLES ─── */
+    .vc-controls { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 16px 24px; }
+    .vc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .vc-field > label, .vc-field > .lbl { font: 700 11px/1 'Oxanium'; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+    .vc-app select, .vc-app input[type=search] {
+      height: 42px; padding: 0 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border-2); border-radius: 4px;
+      font: 600 15px 'Oxanium'; outline: 0; -webkit-appearance: none; appearance: none; }
+    .vc-app select { padding-right: 34px; cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+      background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
+    .vc-app select option { background: #111115; color: #ececf1; }
+    .vc-app select:focus-visible, .vc-app input[type=search]:focus-visible, .vc-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    #vc-season { width: 104px; } #vc-champ { width: min(420px, 100%); } .vc-app input[type=search] { width: 220px; }
+    .vc-seg { display: inline-flex; border: 1px solid var(--border-2); border-radius: 4px; overflow: hidden; }
+    .vc-seg button { appearance: none; cursor: pointer; height: 40px; padding: 0 16px; border: 0; background: var(--surface); color: var(--muted);
+      font: 700 14px 'Oxanium'; transition: background .15s, color .15s; }
+    .vc-seg button + button { border-left: 1px solid var(--border-2); }
+    .vc-seg button:hover { color: var(--text); }
+    .vc-seg button.is-active { background: var(--accent); color: var(--on-accent); }
+
+    /* ─── TABELA ─── */
+    .vc-tablewrap { margin: 0 24px; overflow-x: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--card); }
+    .vc-app table.vc-table { font-variant-numeric: tabular-nums; }
+    .vc-app table.vc-table th { padding: 11px 10px; background: var(--surface); color: var(--muted); font: 700 11px/1.2 'Oxanium'; letter-spacing: 1px;
+      text-transform: uppercase; text-align: center; vertical-align: bottom; border-bottom: 2px solid var(--accent) !important; }
+    .vc-app table.vc-table th.race { min-width: 76px; max-width: 100px; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+    .vc-app table.vc-table td { padding: 0 10px; height: 52px; text-align: center; color: var(--text); font: 600 16px 'Oxanium'; white-space: nowrap;
+      border-bottom: 1px solid var(--border) !important; background: var(--card); }
+    .vc-app table.vc-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--card-2) 55%, var(--card)); }
+    .vc-app table.vc-table tbody tr:hover td { background: var(--card-2); }
+    .vc-app table.vc-table tbody tr:last-child td { border-bottom: 0 !important; }
+    .vc-app .l { text-align: left !important; }
+    /* colunas fixas (posição + nome) ao rolar as etapas na horizontal */
+    .vc-app table.vc-table .c1 { position: sticky; left: 0; z-index: 2; width: 52px; min-width: 52px; max-width: 52px; }
+    .vc-app table.vc-table .c2 { position: sticky; left: 52px; z-index: 2; min-width: 190px; box-shadow: 1px 0 0 var(--border); }
+    .vc-app table.vc-table thead .c1, .vc-app table.vc-table thead .c2 { z-index: 3; }
+    .vc-pos { font: 800 17px 'Oxanium'; color: var(--muted); }
+    .vc-pos.p1 { color: var(--gold); } .vc-pos.p2 { color: var(--silver); } .vc-pos.p3 { color: var(--bronze); }
+    .vc-name { font-weight: 700; font-size: 16px; line-height: 1.2; }
+    .vc-name mark { background: var(--mark); color: inherit; border-radius: 2px; }
+    .vc-sub { display: block; margin-top: 3px; font: 500 12px/1.2 'Oxanium'; color: var(--muted); white-space: normal; overflow-wrap: anywhere; }
+    .vc-total { font: 800 18px 'Oxanium' !important; color: var(--accent-text) !important; }
+    .vc-gap { color: var(--muted) !important; font-weight: 500 !important; font-size: 14px !important; }
+    .vc-app table.vc-table td.vc-cell.w { color: var(--gold); font-weight: 800; }
+    .vc-app table.vc-table td.vc-cell.pod { font-weight: 700; }
+    .vc-app table.vc-table td.vc-cell.none { color: var(--dim); font-weight: 400; }
+    .vc-app table.vc-table td.vc-cell.neg { color: var(--red); }
+
+    .vc-legend { margin: 10px 24px 0; font: 500 13px/1.5 'Oxanium'; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+    .vc-legend .w { color: var(--gold); font-weight: 800; }
+    .vc-note { margin: 0 24px 12px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--card); color: var(--muted); font: 500 14px/1.5 'Oxanium'; }
+    .vc-empty { margin: 0 24px; padding: 44px 16px; text-align: center; border: 1px dashed var(--border-2); color: var(--muted); font: 500 15px/1.5 'Oxanium'; }
+    .vc-foot { padding: 18px 24px 28px; font: 500 13px/1.6 'Oxanium'; color: var(--muted); }
+    .vc-foot a { color: var(--accent-text); font-weight: 700; } .vc-foot a:hover { text-decoration: underline !important; }
+
+    /* ─── CABEÇALHO: botão do painel completo, selo de status ─── */
+    .vc-headrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .vc-app a.vc-panel-link { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid var(--accent);
+      border-radius: 4px; color: var(--accent-text); font: 700 14px 'Oxanium'; white-space: nowrap; transition: background .15s, color .15s; }
+    .vc-app a.vc-panel-link:hover { background: var(--accent); color: var(--on-accent); }
+    .vc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px; border: 1px solid var(--border-2); border-radius: 99px;
+      font: 700 12px/1.6 'Oxanium'; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+    .vc-chip i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .vc-chip.live { border-color: var(--green); color: var(--green); } .vc-chip.live i { animation: vcpulse 1.6s ease-in-out infinite; }
+    @keyframes vcpulse { 50% { opacity: .25; } }
+    @media (prefers-reduced-motion: reduce) { .vc-chip.live i { animation: none; } }
+    .vc-note.live { border-left-color: var(--green); }
+
+    /* ─── ESTADOS VAZIOS / ERRO ─── */
+    .vc-state { margin: 8px 24px 0; padding: 44px 20px; text-align: center; border: 1px dashed var(--border-2); border-radius: 4px; background: var(--card); }
+    .vc-sicon { width: 48px; height: 48px; margin: 0 auto 14px; color: var(--accent-text); } .vc-sicon svg { width: 100%; height: 100%; display: block; }
+    .vc-app h2.vc-stitle { font: 800 20px/1.25 'Oxanium'; color: var(--text); margin: 0 0 6px; }
+    .vc-state p { font: 500 15px/1.55 'Oxanium'; color: var(--muted); max-width: 470px; margin: 0 auto; }
+    .vc-sact { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; } .vc-sact:empty { display: none; }
+    .vc-app .vc-btn { appearance: none; cursor: pointer; height: 40px; padding: 0 18px; display: inline-flex; align-items: center; border-radius: 4px;
+      border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); font: 700 14px 'Oxanium'; }
+    .vc-app .vc-btn.ghost { background: transparent; color: var(--accent-text); } .vc-app .vc-btn.ghost:hover { background: var(--accent); color: var(--on-accent); }
+
+    /* ─── CARTÕES (celular) ─── */
+    .vc-cards { display: none; margin: 0 14px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: var(--card); }
+    .vc-card { border-bottom: 1px solid var(--border); } .vc-card:last-child { border-bottom: 0; }
+    .vc-csum { display: flex; align-items: center; gap: 12px; padding: 12px; list-style: none; cursor: pointer; }
+    div.vc-csum { cursor: default; }
+    .vc-csum::-webkit-details-marker { display: none; }
+    .vc-card[open] > .vc-csum { background: var(--card-2); }
+    .vc-cpos { flex: 0 0 30px; text-align: center; font: 800 18px 'Oxanium'; color: var(--muted); }
+    .vc-cpos.p1 { color: var(--gold); } .vc-cpos.p2 { color: var(--silver); } .vc-cpos.p3 { color: var(--bronze); }
+    .vc-cmain { flex: 1 1 auto; min-width: 0; } .vc-cmain .vc-name { display: block; }
+    .vc-cright { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .vc-cright b { font: 800 21px/1 'Oxanium'; color: var(--accent-text); } .vc-cright small { font: 500 12px/1 'Oxanium'; color: var(--muted); }
+    .vc-chev { flex: 0 0 9px; width: 9px; height: 9px; margin: 0 4px 3px 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg); transition: transform .15s; }
+    .vc-card[open] .vc-chev { transform: rotate(-135deg); margin-bottom: 0; margin-top: 4px; }
+    .vc-cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border-top: 1px solid var(--border); }
+    .vc-gi { background: var(--card); padding: 9px 6px; text-align: center; min-width: 0; }
+    .vc-gi small { display: block; margin-bottom: 4px; font: 600 11px/1.25 'Oxanium'; color: var(--muted); overflow-wrap: break-word; }
+    .vc-gi b { font: 700 17px 'Oxanium'; color: var(--text); }
+    .vc-gi b.w { color: var(--gold); font-weight: 800; } .vc-gi b.none { color: var(--dim); font-weight: 400; } .vc-gi b.neg { color: var(--red); }
+
+    @media (max-width: 720px) {
+      /* no celular o que importa é a tabela: cabeçalho e controles ocupam o mínimo possível */
+      .vc-head { padding: 12px 14px 10px; } .vc-kicker { display: none; }
+      .vc-controls { padding: 12px 14px; gap: 10px; }
+      .vc-meta { margin-top: 4px; font-size: 13px; gap: 2px 12px; } .vc-meta span:last-child { display: none; }
+      .vc-leader { margin-top: 8px; padding: 6px 10px; font-size: 13px; }
+      .vc-tablewrap { margin: 0 14px; } .vc-legend, .vc-note, .vc-empty { margin-left: 14px; margin-right: 14px; } .vc-foot { padding-left: 14px; padding-right: 14px; }
+      .vc-app h1.vc-title { font-size: 21px; }
+      .vc-field { flex: 0 0 auto; } #vc-season { width: 100%; } #vc-champ { width: 100%; }
+      .vc-field.seasonfield { flex: 0 0 92px; }
+      .vc-field.champfield { flex: 1 1 calc(100% - 104px); min-width: 0; }  /* temporada + campeonato na mesma linha */
+      .vc-field:has(#vc-q) { flex: 1 1 100%; } .vc-app input[type=search] { width: 100%; height: 38px; }
+      .vc-seg button { height: 38px; padding: 0 13px; }
+      .vc-field { max-width: 100%; } #vc-classes { max-width: 100%; overflow-x: auto; scrollbar-width: none; } #vc-classes::-webkit-scrollbar { display: none; }
+      #vc-classes button { flex: 0 0 auto; white-space: nowrap; }
+      .vc-app table.vc-table th.race { min-width: 72px; }
+      .vc-tablewrap { display: none; } .vc-cards { display: block; }   /* tabela larga → lista de cartões */
+      .vc-headrow { align-items: center; } .vc-app a.vc-panel-link { height: 34px; padding: 0 10px; font-size: 13px; }
+      .vc-state { margin: 8px 14px 0; padding: 32px 16px; } .vc-meta .more, .vc-leader .more { display: none; }
+      .vc-note.live { display: none; }   /* o selo "Em andamento" do cabeçalho já diz isso */
+      .vc-app table.vc-table .c2 { min-width: 140px; max-width: 150px; } .vc-sub.car { display: none; }
+      .vc-app table.vc-table td { height: 48px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+<div class="vc-app" id="vc-app">
+  <header class="vc-head">
+    <div class="vc-headrow">
+      <div>
+        <div class="vc-kicker">VORC Series</div>
+        <h1 class="vc-title">Classificação</h1>
+      </div>
+      <a class="vc-panel-link" id="vc-panel" href="http://177.74.174.79:10000/championships" target="_blank" rel="noopener">Painel completo <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="vc-meta" id="vc-meta"></div>
+    <div class="vc-leader" id="vc-leader" hidden></div>
+  </header>
+
+  <div class="vc-controls" id="vc-controls">
+    <div class="vc-field seasonfield"><label for="vc-season">Temporada</label><select id="vc-season"></select></div>
+    <div class="vc-field champfield"><label for="vc-champ">Campeonato</label><select id="vc-champ"></select></div>
+    <div class="vc-field" id="vc-classfield" hidden><span class="lbl">Classe</span><div class="vc-seg" id="vc-classes" role="group" aria-label="Classe"></div></div>
+    <div class="vc-field"><span class="lbl">Ver</span>
+      <div class="vc-seg" id="vc-kind" role="group" aria-label="Ver"><button class="is-active" data-k="drivers">Pilotos</button><button data-k="teams">Equipes</button></div></div>
+    <div class="vc-field" id="vc-showfield" hidden><span class="lbl">Nas etapas</span>
+      <div class="vc-seg" id="vc-show" role="group" aria-label="Valor mostrado nas etapas"><button class="is-active" data-s="points">Pontos</button><button data-s="pos">Chegada</button></div></div>
+    <div class="vc-field"><label for="vc-q">Buscar</label><input type="search" id="vc-q" placeholder="Piloto, equipe ou carro" autocomplete="off" /></div>
+  </div>
+
+  <div id="vc-note"></div>
+  <div id="vc-table"></div>
+  <div id="vc-legend" class="vc-legend"></div>
+  <div class="vc-foot" id="vc-foot">Dados do sistema de cronometragem da VORC (rF2 Log Analyzer), atualizados automaticamente a cada hora. Tempos de volta, pit stops e pneus de cada etapa no <a href="http://177.74.174.79:10000/championships" target="_blank" rel="noopener" id="vc-footlink">painel completo</a>.</div>
+</div>
+
+<script>
+(function () {
+  // Dados gerados por scripts/fetch_r2la.py e publicados pelo GitHub Pages (HTTPS + CORS liberado).
+  var local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var BASE = local ? 'data/' : 'https://rodrigodesousa03.github.io/vorc-ranking/data/';
+  var PANEL = 'http://177.74.174.79:10000'; // painel completo (rF2 Log Analyzer) — detalhes de cada etapa
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var norm = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  var state = { list: [], cid: null, data: null, cls: 'Overall', kind: 'drivers', show: 'points', q: '' };
+  var cache = {};
+
+  function getJSON(path) {
+    if (!cache[path]) cache[path] = fetch(BASE + path, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error(r.status); return r.json();
+    }).catch(function (e) { delete cache[path]; throw e; }); // falha não fica em cache: "Tentar de novo" refaz o pedido
+    return cache[path];
+  }
+  function panelUrl(cid) { return PANEL + '/championships' + (cid ? '/championship?cid=' + cid : ''); }
+  function fmtDate(iso) { if (!iso) return ''; var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function year(c) { return (c.date || c.name || '').slice(0, 4); }
+  function clsLabel(n) { return n === 'Overall' ? 'Geral' : n.replace(/_/g, ' '); }
+  function fmtPts(n) { return (Math.round(n * 100) / 100).toString().replace('.', ','); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function hl(text, q) { // destaca o trecho buscado
+    var t = esc(text); if (!q) return t;
+    var i = norm(text).indexOf(norm(q)); if (i < 0) return t;
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+  }
+
+  /* ---------- estados vazios ---------- */
+  var ICONS = {
+    flag: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 42V6"/><path d="M10 8h26l-5 9 5 9H10"/><path d="M10 8v18" /></svg>',
+    warn: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6 4 41h40z"/><path d="M24 19v11M24 35v.5"/></svg>',
+    search: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="21" cy="21" r="12"/><path d="m30 30 12 12"/></svg>'
+  };
+  function btn(act, label) { return '<button type="button" class="vc-btn" data-act="' + act + '">' + esc(label) + '</button>'; }
+  function linkBtn(cid, label) { return '<a class="vc-btn ghost" href="' + panelUrl(cid) + '" target="_blank" rel="noopener">' + esc(label) + ' ↗</a>'; }
+  function stateBox(icon, title, text, actions) {
+    return '<div class="vc-state"><div class="vc-sicon">' + ICONS[icon] + '</div><h2 class="vc-stitle">' + esc(title) + '</h2><p>' + text + '</p>' +
+      '<div class="vc-sact">' + (actions || '') + '</div></div>';
+  }
+  function showState(html) { // limpa o resto e mostra só o estado
+    $('vc-table').innerHTML = html; $('vc-legend').innerHTML = ''; $('vc-note').innerHTML = '';
+  }
+
+  /* ---------- seletores ---------- */
+  function fillChamps(year_, keepCid) {
+    var items = state.list.filter(function (c) { return year(c) === year_; });
+    $('vc-champ').innerHTML = items.map(function (c) {
+      return '<option value="' + c.cid + '">' + (c.ongoing ? '● ' : '') + esc(c.name) + (c.ongoing ? ' · em andamento' : (c.date ? ' · ' + fmtDate(c.date) : '')) + '</option>';
+    }).join('');
+    var pick = items.filter(function (c) { return String(c.cid) === String(keepCid); })[0] || items[0];
+    if (pick) { $('vc-champ').value = pick.cid; load(pick.cid); }
+  }
+
+  function boot() {
+    $('vc-panel').href = panelUrl(); $('vc-controls').hidden = false;
+    showState('<div class="vc-state"><p>Carregando…</p></div>');
+    getJSON('championships.json').then(function (list) {
+      state.list = list.filter(function (c) { return c.ok; });
+      if (!state.list.length) {
+        $('vc-meta').innerHTML = ''; $('vc-leader').hidden = true; $('vc-controls').hidden = true;
+        return showState(stateBox('flag', 'Nenhum campeonato publicado ainda',
+          'Assim que o primeiro campeonato tiver resultados, a classificação aparece aqui.', linkBtn(null, 'Ver no painel completo')));
+      }
+      var years = []; state.list.forEach(function (c) { if (years.indexOf(year(c)) < 0) years.push(year(c)); });
+      years.sort().reverse();
+      $('vc-season').innerHTML = years.map(function (y) { return '<option>' + y + '</option>'; }).join('');
+      var want = new URLSearchParams(location.search).get('cid') || (location.hash.match(/cid=(\d+)/) || [])[1];
+      // sem link específico: abre o campeonato em andamento (a lista já vem com ele primeiro) ou o mais recente
+      var first = state.list.filter(function (c) { return String(c.cid) === String(want); })[0] || state.list[0];
+      $('vc-season').value = year(first); fillChamps(year(first), first.cid);
+    }).catch(function () {
+      $('vc-meta').innerHTML = ''; $('vc-leader').hidden = true; $('vc-controls').hidden = true;
+      showState(stateBox('warn', 'Não foi possível carregar a classificação',
+        'O serviço de dados não respondeu. Tente de novo em instantes — ou veja direto no painel completo.',
+        btn('retry', 'Tentar de novo') + linkBtn(null, 'Ver no painel completo')));
+    });
+  }
+
+  function init() {
+    $('vc-season').addEventListener('change', function () { fillChamps(this.value); });
+    $('vc-champ').addEventListener('change', function () { load(this.value); });
+    $('vc-kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; render(); } });
+    $('vc-show').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.show = b.dataset.s; render(); } });
+    $('vc-classes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.cls = b.dataset.c; render(); } });
+    $('vc-q').addEventListener('input', function () { state.q = this.value.trim(); render(); });
+    $('vc-table').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'retry') { state.list.length && state.cid ? load(state.cid) : boot(); }
+      if (b.dataset.act === 'clear') { state.q = ''; $('vc-q').value = ''; render(); }
+      if (b.dataset.act === 'drivers') { state.kind = 'drivers'; render(); }
+    });
+    boot();
+  }
+
+  function load(cid) {
+    state.cid = cid; $('vc-panel').href = panelUrl(cid); $('vc-footlink').href = panelUrl(cid);
+    showState('<div class="vc-state"><p>Carregando…</p></div>');
+    try { history.replaceState(null, '', '#cid=' + cid); } catch (e) {}
+    getJSON('standings/' + cid + '.json').then(function (d) {
+      if (String(state.cid) !== String(cid)) return; // já trocou de campeonato
+      state.data = d;
+      if (!d.classes.some(function (c) { return c.name === state.cls; })) state.cls = d.classes[0] ? d.classes[0].name : 'Overall';
+      render();
+    }).catch(function () {
+      state.data = null; $('vc-leader').hidden = true;
+      showState(stateBox('warn', 'Não foi possível carregar este campeonato',
+        'Os dados dele não estão disponíveis agora. Tente de novo ou abra o campeonato no painel completo.',
+        btn('retry', 'Tentar de novo') + linkBtn(cid, 'Ver no painel completo')));
+    });
+  }
+
+  /* ---------- uma célula de etapa (usada na tabela e nos cartões) ---------- */
+  function cell(r, i, teams, hasPts, showPts) {
+    var res = teams ? null : r.results[i], pt = r.points[i];
+    if (teams) return { t: pt == null ? '–' : fmtPts(pt), c: pt ? '' : ' none', title: '' };
+    if (res == null && (pt == null || !hasPts)) return { t: '–', c: ' none', title: 'Não participou' };
+    var c = res === 1 ? ' w' : (res && res <= 3 ? ' pod' : ''); if (pt != null && pt < 0) c += ' neg';
+    return {
+      t: (showPts && hasPts) ? (pt == null ? '–' : fmtPts(pt)) : (res == null ? '–' : res + 'º'), c: c,
+      title: (res ? res + 'º' : '') + (hasPts && pt != null ? ' · ' + fmtPts(pt) + ' pts' : '')
+    };
+  }
+
+  /* ---------- desenho ---------- */
+  function render() {
+    var d = state.data; if (!d) return;
+    var info = state.list.filter(function (c) { return String(c.cid) === String(state.cid); })[0] || {};
+    var ongoing = !!info.ongoing;
+    var cls = d.classes.filter(function (c) { return c.name === state.cls; })[0] || d.classes[0];
+    var teams = state.kind === 'teams';
+    var rowsAll = cls ? (teams ? cls.teams : cls.drivers) : [], races = cls ? (cls.races || []) : [];
+    var hasPts = rowsAll.some(function (r) { return r.total > 0; });
+    var chip = ongoing ? '<span class="vc-chip live"><i></i>Em andamento</span>' : '<span class="vc-chip">Encerrado</span>';
+
+    // controles que dependem do campeonato
+    $('vc-classfield').hidden = !cls || d.classes.length < 2;
+    $('vc-classes').innerHTML = d.classes.map(function (c) {
+      return '<button data-c="' + esc(c.name) + '"' + (c.name === state.cls ? ' class="is-active"' : '') + '>' + esc(clsLabel(c.name)) + '</button>';
+    }).join('');
+    $('vc-showfield').hidden = !(hasPts && !teams);
+    [].forEach.call($('vc-kind').children, function (b) { b.classList.toggle('is-active', b.dataset.k === state.kind); });
+    [].forEach.call($('vc-show').children, function (b) { b.classList.toggle('is-active', b.dataset.s === state.show); });
+
+    // cabeçalho
+    $('vc-meta').innerHTML = chip + '<span><b>' + esc(d.name) + '</b></span>' +
+      (ongoing
+        ? '<span>' + (races.length ? 'Parcial após ' + plural(races.length, 'etapa', 'etapas') : 'Aguardando a 1ª etapa') + '</span>' +
+          (races.length ? '<span class="more">Última: ' + esc(races[races.length - 1]) + '</span>' : '')
+        : (d.date ? '<span>' + esc(fmtDate(d.date)) + '</span>' : '') + '<span>' + plural(races.length, 'etapa', 'etapas') + '</span>') +
+      (cls ? '<span class="more">' + plural(cls.drivers.length, 'piloto', 'pilotos') + ' · ' + plural(cls.teams.length, 'equipe', 'equipes') + '</span>' : '');
+
+    // sem classificação ainda: campeonato recém-criado ou dados não publicados
+    if (!cls || (!cls.drivers.length && !cls.teams.length)) {
+      $('vc-leader').hidden = true;
+      return showState(ongoing
+        ? stateBox('flag', 'Aguardando a primeira etapa', 'O campeonato já foi criado, mas ainda não há resultados. A classificação aparece aqui assim que a primeira etapa for apurada.', linkBtn(state.cid, 'Ver no painel completo'))
+        : stateBox('warn', 'Classificação ainda não publicada', 'Este campeonato não tem classificação no sistema de cronometragem.', linkBtn(state.cid, 'Ver no painel completo')));
+    }
+    state.cls = cls.name;
+
+    // líder / campeão / vencedor
+    var top = rowsAll[0], second = rowsAll[1], L = $('vc-leader');
+    if (top) {
+      L.hidden = false;
+      var tag = hasPts ? (ongoing ? 'Líder' : 'Campeão') : (races.length > 1 ? 'Melhor colocado' : 'Vencedor');
+      L.innerHTML = tag + ': <b>' + esc(top.name) + '</b>' + (hasPts ? ' <span class="pts">' + fmtPts(top.total) + ' pts</span>' +
+        (second ? '<span class="more">· vantagem de <b>' + fmtPts(top.total - second.total) + '</b> sobre ' + esc(second.name) + '</span>' : '') : '');
+    } else L.hidden = true;
+
+    $('vc-note').innerHTML =
+      (ongoing ? '<div class="vc-note live">Classificação parcial — atualizada automaticamente a cada hora enquanto o campeonato acontece.</div>' : '') +
+      (hasPts ? '' : '<div class="vc-note">Este campeonato não distribui pontos no sistema de cronometragem — a ordem é a posição de chegada ' +
+        (races.length > 1 ? 'em cada etapa.' : 'na prova.') + '</div>');
+
+    if (!rowsAll.length) { // ex.: aba "Equipes" num campeonato sem equipes
+      return $('vc-table').innerHTML = stateBox('warn', teams ? 'Sem equipes neste campeonato' : 'Sem pilotos nesta classe',
+        teams ? 'Os pilotos competiram sem equipe cadastrada.' : 'Nenhum piloto classificado nesta classe.', teams ? btn('drivers', 'Ver pilotos') : ''), $('vc-legend').innerHTML = '';
+    }
+
+    // busca
+    var q = state.q, rows = !q ? rowsAll : rowsAll.filter(function (r) { return norm([r.name, r.car, r.drivers].join(' ')).indexOf(norm(q)) >= 0; });
+    if (!rows.length) {
+      return $('vc-table').innerHTML = stateBox('search', 'Nenhum resultado para “' + q + '”',
+        'Confira a grafia ou tente só o sobrenome.', btn('clear', 'Limpar busca')), $('vc-legend').innerHTML = '';
+    }
+
+    var showPts = hasPts && (teams || state.show === 'points');
+    var leaderTotal = top ? top.total : 0;
+
+    // tabela (telas largas)
+    var head = '<th class="c1">Pos</th><th class="c2 l">' + (teams ? 'Equipe' : 'Piloto') + '</th>' +
+      races.map(function (r) { return '<th class="race" title="' + esc(r) + '">' + esc(r) + '</th>'; }).join('') +
+      (hasPts ? '<th>Pontos</th><th>Dif.</th>' : '');
+    var body = rows.map(function (r) {
+      var cells = races.map(function (_, i) { var o = cell(r, i, teams, hasPts, showPts);
+        return '<td class="vc-cell' + o.c + '" title="' + esc(o.title) + '">' + o.t + '</td>'; }).join('');
+      var sub = teams ? r.drivers : r.car, diff = r.pos === 1 ? '—' : '−' + fmtPts(leaderTotal - r.total);
+      return '<tr><td class="c1 vc-pos' + (r.pos <= 3 ? ' p' + r.pos : '') + '">' + r.pos + '</td>' +
+        '<td class="c2 l"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + '</td>' +
+        cells + (hasPts ? '<td class="vc-total">' + fmtPts(r.total) + '</td><td class="vc-gap">' + diff + '</td>' : '') + '</tr>';
+    }).join('');
+
+    // cartões (celular): posição, nome e pontos de relance; toque para ver as etapas
+    var cards = rows.map(function (r) {
+      var sub = teams ? r.drivers : r.car, diff = r.pos === 1 ? 'líder' : '−' + fmtPts(leaderTotal - r.total);
+      var expandable = races.length > 1 || (hasPts && races.length === 1 && false);
+      var summary = '<span class="vc-cpos' + (r.pos <= 3 ? ' p' + r.pos : '') + '">' + r.pos + '</span>' +
+        '<span class="vc-cmain"><span class="vc-name">' + hl(r.name, q) + '</span>' + (sub ? '<span class="vc-sub">' + hl(sub, q) + '</span>' : '') + '</span>' +
+        (hasPts ? '<span class="vc-cright"><b>' + fmtPts(r.total) + '</b><small>' + diff + '</small></span>' : '') +
+        (expandable ? '<span class="vc-chev"></span>' : '');
+      if (!expandable) return '<div class="vc-card"><div class="vc-csum">' + summary + '</div></div>';
+      var grid = races.map(function (name, i) { var o = cell(r, i, teams, hasPts, showPts);
+        return '<div class="vc-gi"><small>' + esc(name) + '</small><b class="vc-cell' + o.c + '">' + o.t + '</b></div>'; }).join('');
+      return '<details class="vc-card"><summary class="vc-csum">' + summary + '</summary><div class="vc-cgrid">' + grid + '</div></details>';
+    }).join('');
+
+    $('vc-table').innerHTML = '<div class="vc-tablewrap"><table class="vc-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<div class="vc-cards">' + cards + '</div>';
+
+    $('vc-legend').innerHTML = (q ? '<span>' + rows.length + ' de ' + rowsAll.length + '</span>' : '') +
+      (teams ? '' : '<span><span class="w">Dourado</span> = vitória na etapa</span>') +
+      (showPts ? '<span>Dif. = pontos atrás do líder</span>' : '') + '<span>“–” = não participou</span>';
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
